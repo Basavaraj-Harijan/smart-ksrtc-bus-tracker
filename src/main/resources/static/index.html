@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart KSRTC - Rural Bus Tracker</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f6; margin: 0; padding: 20px; }
+        .container { max-width: 650px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header { background: #b71c1c; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 22px; }
+        .header p { margin: 5px 0 0; font-size: 13px; opacity: 0.9; }
+        .form-box { background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; }
+        .form-box h3 { margin-top: 0; color: #333; font-size: 16px; }
+        input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        .add-btn { width: 100%; padding: 11px; background: #b71c1c; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .add-btn:hover { background: #8e0000; }
+        .bus-card { border: 1px solid #e0e0e0; border-left: 5px solid #2e7d32; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #ffffff; }
+        .bus-top { display: flex; justify-content: space-between; align-items: center; }
+        .bus-num { font-size: 18px; font-weight: bold; color: #1a237e; }
+        .time-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .route-text { color: #555; font-size: 14px; margin: 5px 0; }
+        .live-stop { background: #fff3e0; border: 1px solid #ffb74d; color: #e65100; padding: 8px 12px; border-radius: 6px; font-weight: bold; margin: 10px 0; display: inline-block; }
+        .conductor-bar { display: flex; gap: 8px; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
+        .conductor-bar select { margin-bottom: 0; flex: 2; }
+        .update-btn { flex: 1; background: #1565c0; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🚌 Smart KSRTC Rural Bus Tracker</h1>
+        <p>Bailhongal ➔ Anigol ➔ Pattihal KB ➔ Kodanpur ➔ Kittur</p>
+    </div>
+
+    <div class="form-box">
+        <h3>➕ ಹೊಸ KSRTC ಬಸ್ ಸೇರಿಸು (Admin)</h3>
+        <input type="text" id="busNumber" placeholder="ಬಸ್ ನಂಬರ್ (ಉದಾ: KA-22-F-1845)">
+        <input type="text" id="routeName" value="Bailhongal - Kittur" placeholder="ರೂಟ್ ಹೆಸರು">
+        <select id="initialStop">
+            <option value="Bailhongal">Bailhongal (ಬೈಲಹೊಂಗಲ)</option>
+            <option value="Anigol">Anigol (ಅನಿಗೋಳ)</option>
+            <option value="Nayanagar">Nayanagar (ನಯಾನಗರ)</option>
+            <option value="Kenganur">Kenganur (ಕೆಂಗಾನೂರ)</option>
+            <option value="Aravali / Jalikop">Aravali / Jalikop</option>
+            <option value="Belwadi">Belwadi (ಬೆಳವಡಿ)</option>
+            <option value="Pattihal KB">Pattihal KB (ಪಟ್ಟಿಹಾಳ ಕೆ.ಬಿ)</option>
+            <option value="Kodanpur">Kodanpur (ಕೊಡಾನಪುರ)</option>
+            <option value="Kulamanatti">Kulamanatti (ಕುಲಮನಟ್ಟಿ)</option>
+            <option value="Kittur">Kittur (ಕಿತ್ತೂರು)</option>
+        </select>
+        <button class="add-btn" onclick="addBus()">Add Bus to Live Tracker</button>
+    </div>
+
+    <h3>🟢 ಲೈವ್ ಬಸ್ ಸ್ಟೇಟಸ್ (ಪ್ರಯಾಣಿಕರಿಗೆ):</h3>
+    <div id="busList"></div>
+</div>
+
+<script>
+    const stops = [
+        "Bailhongal", "Anigol", "Nayanagar", "Kenganur",
+        "Aravali / Jalikop", "Belwadi", "Pattihal KB",
+        "Kodanpur", "Kulamanatti", "Kittur"
+    ];
+
+    function loadBuses() {
+        fetch("/buses")
+            .then(res => res.json())
+            .then(buses => {
+                let list = document.getElementById("busList");
+                list.innerHTML = "";
+                buses.forEach(b => {
+                    let options = stops.map(s => `<option value="${s}" ${s === b.currentStop ? 'selected' : ''}>${s}</option>`).join("");
+                    list.innerHTML += `
+                        <div class="bus-card">
+                            <div class="bus-top">
+                                <span class="bus-num">🚌 ${b.busNumber}</span>
+                                <span class="time-badge">🕒 Updated: ${b.lastUpdated || 'Just now'}</span>
+                            </div>
+                            <div class="route-text">📍 Route: <b>${b.routeName}</b></div>
+                            <div class="live-stop">ಈಗ ಬಸ್ ಇರುವ ಜಾಗ: ${b.currentStop}</div>
+                            
+                            <div class="conductor-bar">
+                                <select id="stopSelect-${b.id}">${options}</select>
+                                <button class="update-btn" onclick="updateStop(${b.id})">Update Stop</button>
+                            </div>
+                        </div>`;
+                });
+            });
+    }
+
+    function addBus() {
+        let data = {
+            busNumber: document.getElementById("busNumber").value,
+            routeName: document.getElementById("routeName").value,
+            currentStop: document.getElementById("initialStop").value
+        };
+        if (!data.busNumber) return alert("ದಯವಿಟ್ಟು ಬಸ್ ನಂಬರ್ ಹಾಕು!");
+        fetch("/add-bus", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        }).then(() => {
+            document.getElementById("busNumber").value = "";
+            loadBuses();
+        });
+    }
+
+    function updateStop(id) {
+        let newStop = document.getElementById("stopSelect-" + id).value;
+        fetch(`/update-stop/${id}?stop=${encodeURIComponent(newStop)}`, {
+            method: "PUT"
+        }).then(() => loadBuses());
+    }
+
+    loadBuses();
+</script>
+
+</body>
+</html>
