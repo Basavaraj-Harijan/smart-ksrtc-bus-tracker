@@ -2,118 +2,244 @@
 <html lang="kn">
 <head>
     <meta charset="UTF-8">
-    <title>Smart KSRTC - Rural Bus Tracker</title>
+    <title>Smart KSRTC - Live Bus Marker on Google Map</title>
+    <!-- Leaflet Map Library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f6; margin: 0; padding: 20px; }
-        .container { max-width: 650px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .container { max-width: 700px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         .header { background: #b71c1c; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
         .header h1 { margin: 0; font-size: 22px; }
         .header p { margin: 5px 0 0; font-size: 13px; opacity: 0.9; }
-        .form-box { background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; }
-        .form-box h3 { margin-top: 0; color: #333; font-size: 16px; }
-        input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        .add-btn { width: 100%; padding: 11px; background: #b71c1c; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; }
-        .add-btn:hover { background: #8e0000; }
-        .bus-card { border: 1px solid #e0e0e0; border-left: 5px solid #2e7d32; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #ffffff; }
-        .bus-top { display: flex; justify-content: space-between; align-items: center; }
-        .bus-num { font-size: 18px; font-weight: bold; color: #1a237e; }
+        .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 13px; color: #555; }
+        .conductor-link { background: #1a237e; color: white; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; }
+
+        .bus-card { border: 1px solid #e0e0e0; border-top: 5px solid #2e7d32; padding: 15px 18px; border-radius: 10px; margin-bottom: 16px; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .bus-header-bar { cursor: pointer; user-select: none; padding: 4px; border-radius: 6px; }
+        .bus-header-bar:hover { background: #f5f7fa; }
+        .bus-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .bus-num { font-size: 19px; font-weight: bold; color: #1a237e; }
+        .toggle-icon { font-size: 14px; color: #1a237e; margin-left: 8px; }
         .time-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .route-text { color: #555; font-size: 14px; margin: 5px 0; }
-        .live-stop { background: #fff3e0; border: 1px solid #ffb74d; color: #e65100; padding: 8px 12px; border-radius: 6px; font-weight: bold; margin: 10px 0; display: inline-block; }
-        .conductor-bar { display: flex; gap: 8px; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
-        .conductor-bar select { margin-bottom: 0; flex: 2; }
-        .update-btn { flex: 1; background: #1565c0; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .route-summary { display: flex; justify-content: space-between; align-items: center; color: #444; font-size: 14px; }
+        .mini-live { background: #fff3e0; color: #e65100; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 12px; border: 1px solid #ffcc80; }
+
+        .timeline-wrapper { margin-top: 15px; border-top: 1px dashed #ddd; padding-top: 12px; }
+        .timeline-wrapper.minimized { display: none; }
+
+        /* Live Google Map Container */
+        .live-map { width: 100%; height: 270px; border-radius: 10px; border: 2px solid #1a237e; margin-bottom: 15px; z-index: 1; }
+
+        /* Custom Glowing Bus Icon on Map */
+        .bus-map-marker {
+            background: #b71c1c;
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 15px rgba(183, 28, 28, 0.9);
+            white-space: nowrap;
+            text-align: center;
+            animation: busGlow 1.5s infinite;
+        }
+        @keyframes busGlow {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        .timeline { position: relative; margin: 10px 0 5px 15px; padding-left: 25px; border-left: 3px solid #cfd8dc; }
+        .stop-item { position: relative; margin-bottom: 14px; font-size: 14px; color: #546e7a; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: 6px; }
+        .stop-dot { position: absolute; left: -33px; width: 13px; height: 13px; border-radius: 50%; background: #cfd8dc; border: 2px solid white; }
+        .stop-item.passed { color: #2e7d32; opacity: 0.85; }
+        .stop-item.passed .stop-dot { background: #2e7d32; }
+        .stop-item.current { color: #1b5e20; font-weight: bold; font-size: 15px; background: #e8f5e9; border: 1px solid #81c784; }
+        .stop-item.current .stop-dot { background: #00c853; box-shadow: 0 0 0 4px rgba(0, 200, 83, 0.3); }
+        .live-tag { background: #00c853; color: white; font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: bold; }
+        .eta-tag { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; font-size: 12px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="header">
-        <h1>🚌 Smart KSRTC Rural Bus Tracker</h1>
-        <p>Bailhongal ➔ Anigol ➔ Pattihal KB ➔ Kodanpur ➔ Kittur</p>
+        <h1>🚌 Smart KSRTC Live Map & Bus Tracker</h1>
+        <p>Google Map ನಲ್ಲಿ ಲೈವ್ ಬಸ್ ಲೊಕೇಶನ್ + ETA</p>
     </div>
 
-    <div class="form-box">
-        <h3>➕ ಹೊಸ KSRTC ಬಸ್ ಸೇರಿಸು (Admin)</h3>
-        <input type="text" id="busNumber" placeholder="ಬಸ್ ನಂಬರ್ (ಉದಾ: KA-22-F-1845)">
-        <input type="text" id="routeName" value="Bailhongal - Kittur" placeholder="ರೂಟ್ ಹೆಸರು">
-        <select id="initialStop">
-            <option value="Bailhongal">Bailhongal (ಬೈಲಹೊಂಗಲ)</option>
-            <option value="Anigol">Anigol (ಅನಿಗೋಳ)</option>
-            <option value="Nayanagar">Nayanagar (ನಯಾನಗರ)</option>
-            <option value="Kenganur">Kenganur (ಕೆಂಗಾನೂರ)</option>
-            <option value="Aravali / Jalikop">Aravali / Jalikop</option>
-            <option value="Belwadi">Belwadi (ಬೆಳವಡಿ)</option>
-            <option value="Pattihal KB">Pattihal KB (ಪಟ್ಟಿಹಾಳ ಕೆ.ಬಿ)</option>
-            <option value="Kodanpur">Kodanpur (ಕೊಡಾನಪುರ)</option>
-            <option value="Kulamanatti">Kulamanatti (ಕುಲಮನಟ್ಟಿ)</option>
-            <option value="Kittur">Kittur (ಕಿತ್ತೂರು)</option>
-        </select>
-        <button class="add-btn" onclick="addBus()">Add Bus to Live Tracker</button>
+    <div class="nav-bar">
+        <span>🔄 Auto-refreshing every 10s</span>
+        <a href="/conductor.html" class="conductor-link">👮 Conductor Panel ➔</a>
     </div>
 
-    <h3>🟢 ಲೈವ್ ಬಸ್ ಸ್ಟೇಟಸ್ (ಪ್ರಯಾಣಿಕರಿಗೆ):</h3>
     <div id="busList"></div>
 </div>
 
 <script>
-    const stops = [
-        "Bailhongal", "Anigol", "Nayanagar", "Kenganur",
-        "Aravali / Jalikop", "Belwadi", "Pattihal KB",
-        "Kodanpur", "Kulamanatti", "Kittur"
-    ];
+    // ಪ್ರತಿಯೊಂದು ಹಳ್ಳಿಯ ನಿಖರ GPS Latitude & Longitude
+   const villageCoords = {
+        "Belagavi": [15.8497, 74.4977],
+        "Sambra": [15.8593, 74.6183],
+        "Sulebhavi": [15.8540, 74.6650],
+        "Nesargi": [15.8858, 74.7644],
+        "Sampgaon": [15.8235, 74.8295],
+        "Bailhongal": [15.8141, 74.8596],
+        "Anigol": [15.7745, 74.8410],
+        "Nayanagar": [15.7480, 74.8250],
+        "Kenganur": [15.7250, 74.8120],
+        "Aravali": [15.7020, 74.8010],
+        "Belavadi": [15.6815, 74.7912],
+        "Pattihal KB": [15.6540, 74.7785],
+        "Budarakatti": [15.6225, 74.8180],
+        "Tadakoda": [15.5860, 74.8645],
+        "Garag": [15.5535, 74.9225],
+        "Mummigatti Cross": [15.5245, 74.9590],
+        "Dharwad": [15.4589, 75.0078],
+        "Kodanpur": [15.6310, 74.7920],
+        "Kulamanatti": [15.6150, 74.8050],
+        "Kittur": [15.6015, 74.7885],
+        "Murgod": [15.8931, 74.9221],
+        "Yaragatti": [15.9667, 75.0167],
+        "Saundatti": [15.7689, 75.1181]
+    };
+    let minimizedBuses = {};
+    let mapInstances = {};
+
+    function toggleRoute(id) {
+        minimizedBuses[id] = !minimizedBuses[id];
+        let wrapper = document.getElementById("route-wrapper-" + id);
+        let icon = document.getElementById("toggle-icon-" + id);
+        if (minimizedBuses[id]) {
+            wrapper.classList.add("minimized");
+            icon.textContent = "▶";
+        } else {
+            wrapper.classList.remove("minimized");
+            icon.textContent = "▼";
+            if (mapInstances[id]) {
+                setTimeout(() => mapInstances[id].invalidateSize(), 100);
+            }
+        }
+    }
+
+    function renderGoogleMap(bus, stopsArray) {
+        let mapDivId = "map-" + bus.id;
+        let currentCoords = villageCoords[bus.currentStop] || [15.8141, 74.8596];
+
+        // ಹಳೆಯ ಮ್ಯಾಪ್ ಇದ್ದರೆ ಕ್ಲೀನ್ ಮಾಡಿ ಹೊಸದು ಲೋಡ್ ಮಾಡುವುದು
+        if (mapInstances[bus.id]) {
+            mapInstances[bus.id].remove();
+        }
+
+        let map = L.map(mapDivId).setView(currentCoords, 12);
+        mapInstances[bus.id] = map;
+
+        // Google Maps Road & Village Tiles
+        L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            maxZoom: 19,
+            attribution: '© Google Maps'
+        }).addTo(map);
+
+        // ರೂಟ್‌ನ ಎಲ್ಲಾ ಹಳ್ಳಿಗಳನ್ನು ಸೇರಿಸಿ ನೀಲಿ ಲೈನ್ (Route Polyline) ಎಳೆಯುವುದು
+        let routeLatLngs = [];
+        stopsArray.forEach(stopName => {
+            if (villageCoords[stopName]) {
+                routeLatLngs.push(villageCoords[stopName]);
+                L.circleMarker(villageCoords[stopName], {
+                    radius: 5,
+                    color: '#1a237e',
+                    fillColor: '#ffffff',
+                    fillOpacity: 1
+                }).addTo(map).bindPopup("Stop: " + stopName);
+            }
+        });
+
+        if (routeLatLngs.length > 1) {
+            L.polyline(routeLatLngs, { color: '#1565c0', weight: 4, opacity: 0.7 }).addTo(map);
+        }
+
+        // ಮ್ಯಾಪ್ ಮೇಲೆ ಮಿನುಗುವ ಲೈವ್ ಬಸ್ ಐಕಾನ್ (Live Bus Marker)
+        let busIcon = L.divIcon({
+            className: '',
+            html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>📍 ${bus.currentStop}</small></div>`,
+            iconSize: [130, 42],
+            iconAnchor: [65, 21]
+        });
+
+        L.marker(currentCoords, { icon: busIcon })
+            .addTo(map)
+            .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b><br>🕒 ${bus.lastUpdated || 'Live'}`)
+            .openPopup();
+    }
 
     function loadBuses() {
         fetch("/buses")
             .then(res => res.json())
             .then(buses => {
                 let list = document.getElementById("busList");
-                list.innerHTML = "";
+                list.innerHTML = buses.length === 0 ? "<p style='text-align:center;color:#777;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಲೈವ್ ಇಲ್ಲ.</p>" : "";
+                
                 buses.forEach(b => {
-                    let options = stops.map(s => `<option value="${s}" ${s === b.currentStop ? 'selected' : ''}>${s}</option>`).join("");
+                    let stopsArray = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+                    let currentIndex = stopsArray.indexOf(b.currentStop);
+                    let isMin = minimizedBuses[b.id] === true;
+
+                    let timelineHTML = `<div class="timeline">`;
+                    stopsArray.forEach((stopName, index) => {
+                        let statusClass = "";
+                        let badge = "";
+
+                        if (index < currentIndex) {
+                            statusClass = "passed";
+                            badge = "<span>✓ Passed</span>";
+                        } else if (index === currentIndex) {
+                            statusClass = "current";
+                            badge = `<span class="live-tag">🚌 LIVE HERE</span>`;
+                        } else {
+                            let mins = (index - currentIndex) * 6;
+                            badge = `<span class="eta-tag">⏳ ~${mins} mins</span>`;
+                        }
+
+                        timelineHTML += `
+                            <div class="stop-item ${statusClass}">
+                                <span class="stop-dot"></span>
+                                <span>${stopName}</span>
+                                ${badge}
+                            </div>`;
+                    });
+                    timelineHTML += `</div>`;
+
                     list.innerHTML += `
                         <div class="bus-card">
-                            <div class="bus-top">
-                                <span class="bus-num">🚌 ${b.busNumber}</span>
-                                <span class="time-badge">🕒 Updated: ${b.lastUpdated || 'Just now'}</span>
+                            <div class="bus-header-bar" onclick="toggleRoute(${b.id})">
+                                <div class="bus-top">
+                                    <span class="bus-num">🚌 ${b.busNumber} <span id="toggle-icon-${b.id}" class="toggle-icon">${isMin ? '▶' : '▼'}</span></span>
+                                    <span class="time-badge">🕒 ${b.lastUpdated || 'Just now'}</span>
+                                </div>
+                                <div class="route-summary">
+                                    <span>📍 <b>${b.routeName}</b></span>
+                                    <span class="mini-live">Now at: ${b.currentStop}</span>
+                                </div>
                             </div>
-                            <div class="route-text">📍 Route: <b>${b.routeName}</b></div>
-                            <div class="live-stop">ಈಗ ಬಸ್ ಇರುವ ಜಾಗ: ${b.currentStop}</div>
-                            
-                            <div class="conductor-bar">
-                                <select id="stopSelect-${b.id}">${options}</select>
-                                <button class="update-btn" onclick="updateStop(${b.id})">Update Stop</button>
+                            <div id="route-wrapper-${b.id}" class="timeline-wrapper ${isMin ? 'minimized' : ''}">
+                                <div id="map-${b.id}" class="live-map"></div>
+                                ${timelineHTML}
                             </div>
                         </div>`;
+                });
+
+                // ಕಾರ್ಡ್‌ಗಳು ರೆಡಿಯಾದ ಮೇಲೆ ಪ್ರತಿಯೊಂದು ಬಸ್ಸಿನ Google Map ಲೋಡ್ ಮಾಡುವುದು
+                buses.forEach(b => {
+                    let stopsArray = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+                    renderGoogleMap(b, stopsArray);
                 });
             });
     }
 
-    function addBus() {
-        let data = {
-            busNumber: document.getElementById("busNumber").value,
-            routeName: document.getElementById("routeName").value,
-            currentStop: document.getElementById("initialStop").value
-        };
-        if (!data.busNumber) return alert("ದಯವಿಟ್ಟು ಬಸ್ ನಂಬರ್ ಹಾಕು!");
-        fetch("/add-bus", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-        }).then(() => {
-            document.getElementById("busNumber").value = "";
-            loadBuses();
-        });
-    }
-
-    function updateStop(id) {
-        let newStop = document.getElementById("stopSelect-" + id).value;
-        fetch(`/update-stop/${id}?stop=${encodeURIComponent(newStop)}`, {
-            method: "PUT"
-        }).then(() => loadBuses());
-    }
-
     loadBuses();
+    setInterval(loadBuses, 10000);
 </script>
 
 </body>

@@ -30,4 +30,9 @@ public class BusController {
         bus.setCurrentStop(stop);
         return busRepo.save(bus);
     }
+    // ಬಸ್ ಡಿಲೀಟ್ ಮಾಡಲು
+    @DeleteMapping("/delete-bus/{id}")
+    public void deleteBus(@PathVariable Long id) {
+        busRepo.deleteById(id);
+    }
 }

@@ -10,9 +10,13 @@ public class Bus {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String busNumber;      // ಉದಾ: KA-22-F-1234
-    private String routeName;      // ಉದಾ: Bailhongal - Kittur
-    private String currentStop;    // ಉದಾ: Pattihal KB
+    private String busNumber;      // ಉದಾ: KA-22-F-1845
+    private String routeName;      // ಉದಾ: Bailhongal - Belagavi
+    
+    @Column(length = 1000)
+    private String routeStops;     // ಆ ರೂಟ್‌ನ ಮಧ್ಯದ ಹಳ್ಳಿಗಳ ಪಟ್ಟಿ (Comma separated)
+    
+    private String currentStop;    // ಬಸ್ ಈಗ ಇರುವ ಹಳ್ಳಿ
     private String lastUpdated;    // ಸಮಯ
 
     @PrePersist
@@ -30,6 +34,9 @@ public class Bus {
 
     public String getRouteName() { return routeName; }
     public void setRouteName(String routeName) { this.routeName = routeName; }
+
+    public String getRouteStops() { return routeStops; }
+    public void setRouteStops(String routeStops) { this.routeStops = routeStops; }
 
     public String getCurrentStop() { return currentStop; }
     public void setCurrentStop(String currentStop) { this.currentStop = currentStop; }
