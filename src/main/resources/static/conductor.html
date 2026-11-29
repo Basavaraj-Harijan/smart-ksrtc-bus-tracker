@@ -2,7 +2,7 @@
 <html lang="kn">
 <head>
     <meta charset="UTF-8">
-    <title>Smart KSRTC - Conductor Control Panel</title>
+    <title>Smart KSRTC - Conductor Auto-Pilot Panel</title>
     <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #e8eaf6; margin: 0; padding: 20px; }
         .container { max-width: 650px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.12); }
@@ -13,16 +13,37 @@
 
         .form-box { background: #f5f5f5; padding: 16px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; }
         .form-box h3 { margin-top: 0; color: #1a237e; font-size: 16px; }
-        .row-2 { display: flex; gap: 10px; }
-        .row-2 > div { flex: 1; }
+        
+        /* Start Village - Swap Button - End Village Row */
+        .route-select-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+        .route-select-row > div { flex: 1; }
+        .route-select-row select { margin-bottom: 0; }
+        .swap-btn {
+            background: #1565c0;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            height: 40px;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .swap-btn:hover { background: #0d47a1; transform: scale(1.06); }
+
         label { font-size: 12px; font-weight: bold; color: #444; display: block; margin-bottom: 4px; }
         input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
         .preview-box { background: #e8f5e9; border: 1px dashed #2e7d32; padding: 10px; border-radius: 6px; font-size: 13px; color: #1b5e20; margin-bottom: 12px; }
         .add-btn { width: 100%; padding: 11px; background: #2e7d32; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; }
 
         .control-card { border: 1px solid #c5cae9; border-left: 5px solid #1a237e; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; }
-        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .bus-title { font-size: 17px; font-weight: bold; color: #1a237e; }
+        .btn-group { display: flex; gap: 6px; }
+        .auto-btn { border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; color: white; }
+        .auto-on { background: #2e7d32; }
+        .auto-off { background: #757575; }
         .del-btn { background: #c62828; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
         .current-status { font-size: 14px; color: #e65100; font-weight: bold; margin-bottom: 10px; }
         .action-row { display: flex; gap: 8px; }
@@ -34,8 +55,8 @@
 
 <div class="container">
     <div class="header">
-        <h1>👮 KSRTC Conductor & Auto-Route Panel</h1>
-        <p>Select Start & End Villages — Middle Villages Auto-Detect</p>
+        <h1>👮 KSRTC Conductor Auto-Pilot Panel</h1>
+        <p>ಒಮ್ಮೆ ಬಸ್ ಸ್ಟಾರ್ಟ್ ಮಾಡಿದರೆ ಸಾಕು — ಹೋಗುವುದು & ಮರಳಿ ಬರುವುದು Auto-Update!</p>
     </div>
 
     <div class="nav-bar">
@@ -46,34 +67,34 @@
         <h3>➕ ಹೊಸ ಬಸ್ ಮತ್ತು ರೂಟ್ ಸೇರಿಸು</h3>
         <input type="text" id="busNumber" placeholder="ಬಸ್ ನಂಬರ್ (ಉದಾ: KA-22-F-1845)">
         
-        <div class="row-2">
+        <div class="route-select-row">
             <div>
                 <label>ಎಲ್ಲಿಂದ (Start Village):</label>
                 <select id="startVillage" onchange="autoDetectStops()"></select>
             </div>
+            
+            <button type="button" class="swap-btn" onclick="swapVillages()" title="Swap Start & End Villages">⇄</button>
+            
             <div>
                 <label>ಎಲ್ಲಿಗೆ (End Village):</label>
                 <select id="endVillage" onchange="autoDetectStops()"></select>
             </div>
         </div>
 
-        <div class="preview-box" id="autoStopsPreview">
-            ಮಧ್ಯದ ಹಳ್ಳಿಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ...
-        </div>
+        <div class="preview-box" id="autoStopsPreview"></div>
 
         <label>ಈಗ ಬಸ್ ಇರುವ ಮೊದಲ ಸ್ಟಾಪ್ (Current Stop):</label>
         <select id="initialStop"></select>
 
-        <button class="add-btn" onclick="addBus()">Register Bus & Start Live Map</button>
+        <button class="add-btn" onclick="addBus()">Start Auto-Tracking Bus</button>
     </div>
 
-    <h3>📍 ಚಾಲನೆಯಲ್ಲಿರುವ ಬಸ್‌ಗಳ ಸ್ಟಾಪ್ ಅಪ್‌ಡೇಟ್:</h3>
+    <h3>📍 ಚಾಲನೆಯಲ್ಲಿರುವ ಬಸ್‌ಗಳು (Auto-Updating every 15s):</h3>
     <div id="conductorBusList"></div>
 </div>
 
 <script>
-    // ಬೆಳಗಾವಿ - ಬೈಲಹೊಂಗಲ - ಕಿತ್ತೂರು ಕಾರಿಡಾರ್‌ನ ಎಲ್ಲಾ ಮುಖ್ಯ ಊರುಗಳು ಮತ್ತು ಹಳ್ಳಿಗಳು
-  const corridors = [
+    const corridors = [
         [
             "Bailhongal", "Anigol", "Nayanagar", "Kenganur", "Aravali",
             "Belavadi", "Pattihal KB", "Budarakatti", "Tadakoda",
@@ -83,6 +104,7 @@
         ["Pattihal KB", "Kodanpur", "Kulamanatti", "Kittur"],
         ["Bailhongal", "Murgod", "Yaragatti", "Saundatti"]
     ];
+
     const allVillages = [...new Set(corridors.flat())];
     let detectedStopsList = [];
 
@@ -90,9 +112,19 @@
         let startSel = document.getElementById("startVillage");
         let endSel = document.getElementById("endVillage");
         allVillages.forEach(v => {
-            startSel.innerHTML += `<option value="${v}" ${v === 'Bailhongal' ? 'selected' : ''}>${v}</option>`;
-            endSel.innerHTML += `<option value="${v}" ${v === 'Belagavi' ? 'selected' : ''}>${v}</option>`;
+            startSel.innerHTML += `<option value="${v}" ${v === 'Pattihal KB' ? 'selected' : ''}>${v}</option>`;
+            endSel.innerHTML += `<option value="${v}" ${v === 'Dharwad' ? 'selected' : ''}>${v}</option>`;
         });
+        autoDetectStops();
+    }
+
+    // ಎರಡು ಬದಿಯ ಬಾಣ (⇄) ಒತ್ತಿದಾಗ Start ಮತ್ತು End ಊರುಗಳನ್ನು ಬದಲಾಯಿಸುವ ಫಂಕ್ಷನ್
+    function swapVillages() {
+        let startSel = document.getElementById("startVillage");
+        let endSel = document.getElementById("endVillage");
+        let temp = startSel.value;
+        startSel.value = endSel.value;
+        endSel.value = temp;
         autoDetectStops();
     }
 
@@ -101,29 +133,19 @@
         let end = document.getElementById("endVillage").value;
         let found = null;
 
-        // ಎರಡೂ ಊರುಗಳು ಇರುವ ಕಾರಿಡಾರ್ ಹುಡುಕಿ ಮಧ್ಯದ ಹಳ್ಳಿಗಳನ್ನು ತೆಗೆಯುವುದು
         for (let line of corridors) {
             let i1 = line.indexOf(start);
             let i2 = line.indexOf(end);
             if (i1 !== -1 && i2 !== -1 && i1 !== i2) {
-                if (i1 < i2) {
-                    found = line.slice(i1, i2 + 1);
-                } else {
-                    found = line.slice(i2, i1 + 1).reverse(); // ರಿಟರ್ನ್ ರೂಟ್ ಆದರೆ ಉಲ್ಟಾ ಮಾಡುತ್ತದೆ
-                }
+                found = i1 < i2 ? line.slice(i1, i2 + 1) : line.slice(i2, i1 + 1).reverse();
                 break;
             }
         }
-
-        if (!found) {
-            found = start === end ? [start] : [start, end];
-        }
+        if (!found) found = start === end ? [start] : [start, end];
 
         detectedStopsList = found;
-        document.getElementById("autoStopsPreview").innerHTML = `<b>🛣️ Auto-Detected Stops (${found.length}):</b><br>` + found.join(" ➔ ");
-
-        let initStopSel = document.getElementById("initialStop");
-        initStopSel.innerHTML = found.map(s => `<option value="${s}">${s}</option>`).join("");
+        document.getElementById("autoStopsPreview").innerHTML = `<b>🛣️ Route Stops (${found.length}):</b><br>` + found.join(" ➔ ");
+        document.getElementById("initialStop").innerHTML = found.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
     function loadConductorBuses() {
@@ -135,16 +157,23 @@
                 buses.forEach(b => {
                     let busStops = b.routeStops ? b.routeStops.split(",") : allVillages;
                     let options = busStops.map(s => `<option value="${s}" ${s === b.currentStop ? 'selected' : ''}>${s}</option>`).join("");
+                    let dirLabel = b.direction === "RETURN" ? "⬅️ Return Trip (ಮರಳಿ ಬರುತ್ತಿದೆ)" : "➡️ Forward Trip (ಹೋಗುತ್ತಿದೆ)";
+                    
                     list.innerHTML += `
                         <div class="control-card">
                             <div class="card-top">
                                 <span class="bus-title">🚌 ${b.busNumber} (${b.routeName})</span>
-                                <button class="del-btn" onclick="deleteBus(${b.id}, '${b.busNumber}')">🗑️ Delete</button>
+                                <div class="btn-group">
+                                    <button class="auto-btn ${b.autoMode ? 'auto-on' : 'auto-off'}" onclick="toggleAuto(${b.id})">
+                                        ${b.autoMode ? '⚡ Auto: ON' : '⏸️ Auto: OFF'}
+                                    </button>
+                                    <button class="del-btn" onclick="deleteBus(${b.id}, '${b.busNumber}')">🗑️</button>
+                                </div>
                             </div>
-                            <div class="current-status">ಪ್ರಸ್ತುತ ಸ್ಟಾಪ್: ${b.currentStop} (🕒 ${b.lastUpdated || 'Now'})</div>
+                            <div class="current-status">📍 ${b.currentStop} | ${dirLabel} (🕒 ${b.lastUpdated || 'Now'})</div>
                             <div class="action-row">
                                 <select id="stopSelect-${b.id}">${options}</select>
-                                <button class="update-btn" onclick="updateStop(${b.id})">Update Stop</button>
+                                <button class="update-btn" onclick="updateStop(${b.id})">Manual Override</button>
                             </div>
                         </div>`;
                 });
@@ -156,7 +185,7 @@
         let end = document.getElementById("endVillage").value;
         let data = {
             busNumber: document.getElementById("busNumber").value,
-            routeName: `${start} - ${end}`,
+            routeName: `${start} ⇄ ${end}`,
             routeStops: detectedStopsList.join(","),
             currentStop: document.getElementById("initialStop").value
         };
@@ -171,14 +200,14 @@
         });
     }
 
+    function toggleAuto(id) {
+        fetch(`/toggle-auto/${id}`, { method: "PUT" }).then(() => loadConductorBuses());
+    }
+
     function updateStop(id) {
         let newStop = document.getElementById("stopSelect-" + id).value;
-        fetch(`/update-stop/${id}?stop=${encodeURIComponent(newStop)}`, {
-            method: "PUT"
-        }).then(() => {
-            alert("ಸ್ಟಾಪ್ ಅಪ್‌ಡೇಟ್ ಆಯಿತು: " + newStop);
-            loadConductorBuses();
-        });
+        fetch(`/update-stop/${id}?stop=${encodeURIComponent(newStop)}`, { method: "PUT" })
+            .then(() => loadConductorBuses());
     }
 
     function deleteBus(id, busNum) {
@@ -189,6 +218,7 @@
 
     initDropdowns();
     loadConductorBuses();
+    setInterval(loadConductorBuses, 5000);
 </script>
 
 </body>

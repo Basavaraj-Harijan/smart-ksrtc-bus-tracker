@@ -10,14 +10,20 @@ public class Bus {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String busNumber;      // ಉದಾ: KA-22-F-1845
-    private String routeName;      // ಉದಾ: Bailhongal - Belagavi
-    
+
+    @Version
+    private Long version = 0L; // Optimistic Locking ಗಾಗಿ (Race Condition ತಡೆಯಲು)
+
+    private String busNumber;
+    private String routeName;
+
     @Column(length = 1000)
-    private String routeStops;     // ಆ ರೂಟ್‌ನ ಮಧ್ಯದ ಹಳ್ಳಿಗಳ ಪಟ್ಟಿ (Comma separated)
-    
-    private String currentStop;    // ಬಸ್ ಈಗ ಇರುವ ಹಳ್ಳಿ
-    private String lastUpdated;    // ಸಮಯ
+    private String routeStops;
+
+    private String currentStop;
+    private String direction = "FORWARD"; // FORWARD (ಹೋಗುವುದು) ಅಥವಾ RETURN (ಮರಳಿ ಬರುವುದು)
+    private boolean autoMode = true;      // ತಾನಾಗಿಯೇ ಅಪ್‌ಡೇಟ್ ಆಗಲು
+    private String lastUpdated;
 
     @PrePersist
     @PreUpdate
@@ -28,6 +34,9 @@ public class Bus {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 
     public String getBusNumber() { return busNumber; }
     public void setBusNumber(String busNumber) { this.busNumber = busNumber; }
@@ -40,6 +49,12 @@ public class Bus {
 
     public String getCurrentStop() { return currentStop; }
     public void setCurrentStop(String currentStop) { this.currentStop = currentStop; }
+
+    public String getDirection() { return direction; }
+    public void setDirection(String direction) { this.direction = direction; }
+
+    public boolean isAutoMode() { return autoMode; }
+    public void setAutoMode(boolean autoMode) { this.autoMode = autoMode; }
 
     public String getLastUpdated() { return lastUpdated; }
     public void setLastUpdated(String lastUpdated) { this.lastUpdated = lastUpdated; }

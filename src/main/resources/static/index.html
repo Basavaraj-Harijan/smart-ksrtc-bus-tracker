@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <title>Smart KSRTC - Live Bus Marker on Google Map</title>
-    <!-- Leaflet Map Library -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
@@ -22,16 +21,14 @@
         .bus-num { font-size: 19px; font-weight: bold; color: #1a237e; }
         .toggle-icon { font-size: 14px; color: #1a237e; margin-left: 8px; }
         .time-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .route-summary { display: flex; justify-content: space-between; align-items: center; color: #444; font-size: 14px; }
-        .mini-live { background: #fff3e0; color: #e65100; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 12px; border: 1px solid #ffcc80; }
+        .route-summary { display: flex; justify-content: space-between; align-items: center; color: #444; font-size: 14px; flex-wrap: wrap; gap: 6px; }
+        .mini-live { background: #fff3e0; color: #e65100; padding: 3px 10px; border-radius: 10px; font-weight: bold; font-size: 12px; border: 1px solid #ffcc80; }
 
         .timeline-wrapper { margin-top: 15px; border-top: 1px dashed #ddd; padding-top: 12px; }
         .timeline-wrapper.minimized { display: none; }
 
-        /* Live Google Map Container */
         .live-map { width: 100%; height: 270px; border-radius: 10px; border: 2px solid #1a237e; margin-bottom: 15px; z-index: 1; }
 
-        /* Custom Glowing Bus Icon on Map */
         .bus-map-marker {
             background: #b71c1c;
             color: white;
@@ -67,11 +64,11 @@
 <div class="container">
     <div class="header">
         <h1>🚌 Smart KSRTC Live Map & Bus Tracker</h1>
-        <p>Google Map ನಲ್ಲಿ ಲೈವ್ ಬಸ್ ಲೊಕೇಶನ್ + ETA</p>
+        <p>Auto-Pilot Round-Trip Tracking + Google Map + ETA (Click Bus Number to Minimize/Expand)</p>
     </div>
 
     <div class="nav-bar">
-        <span>🔄 Auto-refreshing every 10s</span>
+        <span>🔄 Live Auto-Sync (5s)</span>
         <a href="/conductor.html" class="conductor-link">👮 Conductor Panel ➔</a>
     </div>
 
@@ -79,8 +76,7 @@
 </div>
 
 <script>
-    // ಪ್ರತಿಯೊಂದು ಹಳ್ಳಿಯ ನಿಖರ GPS Latitude & Longitude
-   const villageCoords = {
+    const villageCoords = {
         "Belagavi": [15.8497, 74.4977],
         "Sambra": [15.8593, 74.6183],
         "Sulebhavi": [15.8540, 74.6650],
@@ -105,6 +101,7 @@
         "Yaragatti": [15.9667, 75.0167],
         "Saundatti": [15.7689, 75.1181]
     };
+
     let minimizedBuses = {};
     let mapInstances = {};
 
@@ -126,9 +123,8 @@
 
     function renderGoogleMap(bus, stopsArray) {
         let mapDivId = "map-" + bus.id;
-        let currentCoords = villageCoords[bus.currentStop] || [15.8141, 74.8596];
+        let currentCoords = villageCoords[bus.currentStop] || [15.6540, 74.7785];
 
-        // ಹಳೆಯ ಮ್ಯಾಪ್ ಇದ್ದರೆ ಕ್ಲೀನ್ ಮಾಡಿ ಹೊಸದು ಲೋಡ್ ಮಾಡುವುದು
         if (mapInstances[bus.id]) {
             mapInstances[bus.id].remove();
         }
@@ -136,13 +132,11 @@
         let map = L.map(mapDivId).setView(currentCoords, 12);
         mapInstances[bus.id] = map;
 
-        // Google Maps Road & Village Tiles
         L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
             maxZoom: 19,
             attribution: '© Google Maps'
         }).addTo(map);
 
-        // ರೂಟ್‌ನ ಎಲ್ಲಾ ಹಳ್ಳಿಗಳನ್ನು ಸೇರಿಸಿ ನೀಲಿ ಲೈನ್ (Route Polyline) ಎಳೆಯುವುದು
         let routeLatLngs = [];
         stopsArray.forEach(stopName => {
             if (villageCoords[stopName]) {
@@ -160,17 +154,17 @@
             L.polyline(routeLatLngs, { color: '#1565c0', weight: 4, opacity: 0.7 }).addTo(map);
         }
 
-        // ಮ್ಯಾಪ್ ಮೇಲೆ ಮಿನುಗುವ ಲೈವ್ ಬಸ್ ಐಕಾನ್ (Live Bus Marker)
+        let dirText = bus.direction === "RETURN" ? "⬅️ Returning" : "➡️ Going";
         let busIcon = L.divIcon({
             className: '',
-            html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>📍 ${bus.currentStop}</small></div>`,
-            iconSize: [130, 42],
-            iconAnchor: [65, 21]
+            html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>${dirText}: ${bus.currentStop}</small></div>`,
+            iconSize: [145, 44],
+            iconAnchor: [72, 22]
         });
 
         L.marker(currentCoords, { icon: busIcon })
             .addTo(map)
-            .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b><br>🕒 ${bus.lastUpdated || 'Live'}`)
+            .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>ಸ್ಥಿತಿ: <b>${dirText}</b><br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b><br>🕒 ${bus.lastUpdated || 'Live'}`)
             .openPopup();
     }
 
@@ -182,7 +176,10 @@
                 list.innerHTML = buses.length === 0 ? "<p style='text-align:center;color:#777;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಲೈವ್ ಇಲ್ಲ.</p>" : "";
                 
                 buses.forEach(b => {
-                    let stopsArray = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+                    let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+                    // ಬಸ್ ಮರಳಿ ಬರುತ್ತಿದ್ದರೆ (RETURN) ಸ್ಟಾಪ್ ಪಟ್ಟಿಯನ್ನು ಉಲ್ಟಾ ಮಾಡುವುದು
+                    let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+                    let dirBadge = b.direction === "RETURN" ? "⬅️ Return Trip" : "➡️ Going";
                     let currentIndex = stopsArray.indexOf(b.currentStop);
                     let isMin = minimizedBuses[b.id] === true;
 
@@ -220,7 +217,7 @@
                                 </div>
                                 <div class="route-summary">
                                     <span>📍 <b>${b.routeName}</b></span>
-                                    <span class="mini-live">Now at: ${b.currentStop}</span>
+                                    <span class="mini-live">${dirBadge} • Now at: ${b.currentStop}</span>
                                 </div>
                             </div>
                             <div id="route-wrapper-${b.id}" class="timeline-wrapper ${isMin ? 'minimized' : ''}">
@@ -230,16 +227,18 @@
                         </div>`;
                 });
 
-                // ಕಾರ್ಡ್‌ಗಳು ರೆಡಿಯಾದ ಮೇಲೆ ಪ್ರತಿಯೊಂದು ಬಸ್ಸಿನ Google Map ಲೋಡ್ ಮಾಡುವುದು
                 buses.forEach(b => {
-                    let stopsArray = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
-                    renderGoogleMap(b, stopsArray);
+                    let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+                    let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+                    if (!minimizedBuses[b.id]) {
+                        renderGoogleMap(b, stopsArray);
+                    }
                 });
             });
     }
 
     loadBuses();
-    setInterval(loadBuses, 10000);
+    setInterval(loadBuses, 5000);
 </script>
 
 </body>
