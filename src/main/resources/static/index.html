@@ -18,7 +18,6 @@
             overflow: hidden;
         }
 
-        /* Top Full-Width Navbar */
         .top-navbar {
             background: linear-gradient(135deg, #991b1b 0%, #b91c1c 50%, #1e3a8a 100%);
             color: white;
@@ -74,7 +73,6 @@
         }
         .conductor-btn:hover { transform: translateY(-1px); }
 
-        /* Main Full-Screen Split Layout */
         .main-workspace {
             display: flex;
             flex: 1;
@@ -82,9 +80,8 @@
             overflow: hidden;
         }
 
-        /* Left Sidebar: Bus Cards & Route Timeline */
         .sidebar {
-            width: 430px;
+            width: 440px;
             max-width: 100%;
             background: #f1f5f9;
             border-right: 1px solid #cbd5e1;
@@ -126,7 +123,18 @@
             padding: 14px;
         }
 
-        /* Bus Card */
+        .no-bus-box {
+            text-align: center;
+            padding: 34px 20px;
+            margin-top: 12px;
+            background: #ffffff;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 12px;
+        }
+        .no-bus-icon { font-size: 34px; margin-bottom: 8px; }
+        .no-bus-title { font-size: 18px; font-weight: 800; color: #b91c1c; margin-bottom: 6px; }
+        .no-bus-sub { font-size: 13px; color: #64748b; }
+
         .bus-card {
             background: #ffffff;
             border-radius: 12px;
@@ -155,25 +163,26 @@
             align-items: center;
             background: #fff7ed;
             border: 1px solid #fed7aa;
-            padding: 6px 10px;
+            padding: 7px 10px;
             border-radius: 8px;
             font-size: 12px;
             font-weight: 700;
             color: #c2410c;
+            gap: 8px;
         }
         .focus-map-btn {
             background: #1e3a8a;
             color: white;
             border: none;
-            padding: 4px 9px;
+            padding: 5px 10px;
             border-radius: 6px;
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
+            white-space: nowrap;
         }
         .focus-map-btn:hover { background: #1d4ed8; }
 
-        /* Timeline inside card */
         .timeline-wrapper { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
         .timeline-wrapper.minimized { display: none; }
 
@@ -213,7 +222,6 @@
         .live-tag { background: #16a34a; color: white; font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 700; }
         .eta-tag { background: #ffedd5; color: #c2410c; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
 
-        /* Right Side: Full-Screen Map */
         .map-pane {
             flex: 1;
             position: relative;
@@ -239,7 +247,6 @@
             border-left: 4px solid #b91c1c;
         }
 
-        /* Custom Glowing Bus Marker on Map */
         .bus-map-marker {
             background: linear-gradient(135deg, #b91c1c, #dc2626);
             color: white;
@@ -258,7 +265,6 @@
             50% { transform: scale(1.07); }
         }
 
-        /* Responsive Mobile View */
         @media (max-width: 850px) {
             body { height: auto; overflow: auto; }
             .main-workspace { flex-direction: column-reverse; height: auto; }
@@ -274,7 +280,7 @@
         <div class="brand-icon">🚌</div>
         <div>
             <h1>Smart KSRTC Live Radar</h1>
-            <p>Rural Corridor Tracking • Belagavi – Bailhongal – Pattihal KB – Dharwad</p>
+            <p>Real Road Routing • Belagavi – Bailhongal – Pattihal KB – Dharwad</p>
         </div>
     </div>
     <div class="nav-actions">
@@ -284,24 +290,22 @@
 </header>
 
 <div class="main-workspace">
-    <!-- Left Sidebar -->
     <aside class="sidebar">
         <div class="search-area">
-            <input type="text" id="searchBox" class="search-input" placeholder="🔍 ಊರು ಅಥವಾ ಬಸ್ ನಂಬರ್ ಹುಡುಕಿ (ಉದಾ: Pattihal KB, Garag)..." oninput="filterAndRender()">
+            <input type="text" id="searchBox" class="search-input" placeholder="🔍 ಹುಡುಕಿ (ಉದಾ: Belagavi to Dharwad ಅಥವಾ Kittur)..." oninput="filterAndRender()">
         </div>
         <div class="stats-bar">
-            <span id="activeBusCount">Active Buses: 0</span>
-            <span>Click bus header to expand/collapse</span>
+            <span id="activeBusCount">Matching Buses: 0</span>
+            <span>Click bus header for stops & ETA</span>
         </div>
         <div class="bus-list-scroll" id="busList"></div>
     </aside>
 
-    <!-- Right Full-Screen Map -->
     <main class="map-pane">
         <div id="fullScreenMap"></div>
         <div class="map-overlay-card">
-            <b>🗺️ Live Corridor Map</b><br>
-            ಎಡಗಡೆ ಬಸ್ ಆಯ್ಕೆ ಮಾಡಿದರೆ ನೇರವಾಗಿ ಆ ಬಸ್ ಲೊಕೇಶನ್‌ಗೆ ಜೂಮ್ ಆಗುತ್ತದೆ.
+            <b>🗺️ Real Road Corridor Map</b><br>
+            ನಿಜವಾದ ರಸ್ತೆ ಮಾರ್ಗ ಮತ್ತು ಬಸ್‌ನ ಲೈವ್ ಪಿನ್ ಇಲ್ಲಿದೆ.
         </div>
     </main>
 </div>
@@ -336,8 +340,8 @@
     let allBusesData = [];
     let minimizedBuses = {};
     let selectedBusId = null;
+    let roadRouteCache = {};
 
-    // Initialize Full-Screen Google Map once
     const mainMap = L.map('fullScreenMap').setView([15.6540, 74.7785], 11);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
         maxZoom: 19,
@@ -371,6 +375,81 @@
         filterAndRender();
     }
 
+    function matchesRouteQuery(bus, rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        if (!q) return true;
+
+        const busNum = (bus.busNumber || "").toLowerCase();
+        const routeName = (bus.routeName || "").toLowerCase();
+        const routeStopsStr = (bus.routeStops || "").toLowerCase();
+        const currentStop = (bus.currentStop || "").toLowerCase();
+
+        const parts = q.split(/\s*(?:to|->|➔|⇄|-)\s*/).filter(Boolean);
+
+        if (parts.length >= 2) {
+            const fromPart = parts[0];
+            const toPart = parts[1];
+
+            const stopsList = (bus.routeStops || "")
+                .split(",")
+                .map(s => s.trim().toLowerCase())
+                .filter(Boolean);
+
+            const fromIdx = stopsList.findIndex(s => s.includes(fromPart));
+            const toIdx = stopsList.findIndex(s => s.includes(toPart));
+
+            if (fromIdx !== -1 && toIdx !== -1) {
+                return true;
+            }
+            return routeName.includes(fromPart) && routeName.includes(toPart);
+        }
+
+        return (
+            busNum.includes(q) ||
+            routeName.includes(q) ||
+            routeStopsStr.includes(q) ||
+            currentStop.includes(q)
+        );
+    }
+
+    async function drawRealRoadPolyline(routeLatLngs, isSelected) {
+        if (routeLatLngs.length < 2) return;
+
+        const coordString = routeLatLngs.map(c => `${c[1]},${c[0]}`).join(";");
+        const lineColor = isSelected ? '#dc2626' : '#2563eb';
+        const lineWeight = isSelected ? 6 : 5;
+
+        if (roadRouteCache[coordString]) {
+            L.polyline(roadRouteCache[coordString], {
+                color: lineColor,
+                weight: lineWeight,
+                opacity: 0.85
+            }).addTo(mapLayerGroup);
+            return;
+        }
+
+        try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.routes && data.routes.length > 0) {
+                const roadCoords = data.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+                roadRouteCache[coordString] = roadCoords;
+
+                L.polyline(roadCoords, {
+                    color: lineColor,
+                    weight: lineWeight,
+                    opacity: 0.85
+                }).addTo(mapLayerGroup);
+            } else {
+                L.polyline(routeLatLngs, { color: lineColor, weight: lineWeight, opacity: 0.75 }).addTo(mapLayerGroup);
+            }
+        } catch (err) {
+            L.polyline(routeLatLngs, { color: lineColor, weight: lineWeight, opacity: 0.75 }).addTo(mapLayerGroup);
+        }
+    }
+
     function updateFullScreenMap(buses) {
         mapLayerGroup.clearLayers();
         let allBounds = [];
@@ -395,11 +474,7 @@
             });
 
             if (routeLatLngs.length > 1) {
-                L.polyline(routeLatLngs, {
-                    color: bus.id === selectedBusId ? '#dc2626' : '#2563eb',
-                    weight: bus.id === selectedBusId ? 5 : 4,
-                    opacity: 0.75
-                }).addTo(mapLayerGroup);
+                drawRealRoadPolyline(routeLatLngs, bus.id === selectedBusId);
             }
 
             let currentCoords = villageCoords[bus.currentStop];
@@ -407,14 +482,14 @@
                 let dirText = bus.direction === "RETURN" ? "⬅️ Return" : "➡️ Going";
                 let busIcon = L.divIcon({
                     className: '',
-                    html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>${dirText}: ${bus.currentStop}</small></div>`,
-                    iconSize: [145, 44],
-                    iconAnchor: [72, 22]
+                    html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>Now at: ${bus.currentStop}</small></div>`,
+                    iconSize: [150, 44],
+                    iconAnchor: [75, 22]
                 });
 
                 let marker = L.marker(currentCoords, { icon: busIcon })
                     .addTo(mapLayerGroup)
-                    .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>Route: ${bus.routeName}<br>Now at: <b>${bus.currentStop}</b> (${dirText})<br>Updated: ${bus.lastUpdated || 'Live'}`);
+                    .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>Route: ${bus.routeName}<br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b> (${dirText})<br>Updated: ${bus.lastUpdated || 'Live'}`);
 
                 if (bus.id === selectedBusId) {
                     marker.openPopup();
@@ -428,20 +503,21 @@
     }
 
     function filterAndRender() {
-        let query = document.getElementById("searchBox").value.trim().toLowerCase();
-        let filtered = allBusesData.filter(b => {
-            if (!query) return true;
-            return (b.busNumber && b.busNumber.toLowerCase().includes(query)) ||
-                   (b.routeName && b.routeName.toLowerCase().includes(query)) ||
-                   (b.routeStops && b.routeStops.toLowerCase().includes(query)) ||
-                   (b.currentStop && b.currentStop.toLowerCase().includes(query));
-        });
+        const rawQuery = document.getElementById("searchBox").value;
+        const trimmedQuery = rawQuery.trim();
+        const filtered = allBusesData.filter(b => matchesRouteQuery(b, trimmedQuery));
 
-        document.getElementById("activeBusCount").textContent = `Active Buses: ${filtered.length}`;
-        let list = document.getElementById("busList");
+        document.getElementById("activeBusCount").textContent = `Matching Buses: ${filtered.length}`;
+        const list = document.getElementById("busList");
 
         if (filtered.length === 0) {
-            list.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಲೈವ್ ಇಲ್ಲ ಅಥವಾ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದಾಣಿಕೆಯಾಗಿಲ್ಲ.</p>";
+            const labelText = trimmedQuery ? `for "${trimmedQuery}"` : "right now";
+            list.innerHTML = `
+                <div class="no-bus-box">
+                    <div class="no-bus-icon">🚫🚌</div>
+                    <div class="no-bus-title">There is no bus</div>
+                    <div class="no-bus-sub">There is no bus ${labelText}. ಈ ರೂಟ್‌ನಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಇಲ್ಲ.</div>
+                </div>`;
             updateFullScreenMap([]);
             return;
         }
@@ -489,7 +565,7 @@
                         </div>
                         <div class="route-title">📍 ${b.routeName}</div>
                         <div class="status-strip">
-                            <span>${dirBadge} • ${b.currentStop}</span>
+                            <span>${dirBadge} • ಬಸ್ ಈಗ ಎಲ್ಲಿದೆ: ${b.currentStop}</span>
                             <button type="button" class="focus-map-btn" onclick="focusBusOnMap(${b.id}, '${b.currentStop}', event)">🎯 Map View</button>
                         </div>
                     </div>

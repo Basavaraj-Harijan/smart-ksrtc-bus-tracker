@@ -15,7 +15,6 @@
             flex-direction: column;
         }
 
-        /* Full-Width Top Navbar */
         .top-navbar {
             background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
             color: white;
@@ -49,7 +48,6 @@
         }
         .hidden { display: none !important; }
 
-        /* Centered Full-Screen PIN Lock */
         .pin-wrapper {
             flex: 1;
             display: flex;
@@ -94,7 +92,6 @@
         }
         .pin-error { color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 12px; min-height: 18px; }
 
-        /* Full-Screen 2-Column Admin Grid */
         .dashboard-grid {
             max-width: 1320px;
             width: 100%;
@@ -171,7 +168,6 @@
         }
         .add-btn:hover { background: #15803d; }
 
-        /* Fleet Grid on Right */
         .fleet-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -207,7 +203,7 @@
 <header class="top-navbar">
     <div class="brand">
         <h1>👮 KSRTC Conductor Control Center</h1>
-        <p>Auto-Pilot Round-Trip Fleet Management & Live Stop Override</p>
+        <p>Set Route & Start Live Tracking • Auto-Pilot Round-Trip</p>
     </div>
     <div class="nav-actions">
         <button type="button" id="lockPanelBtn" class="lock-btn hidden" onclick="lockConductorPanel()">🔒 Lock Panel</button>
@@ -215,7 +211,6 @@
     </div>
 </header>
 
-<!-- PIN Lock Screen -->
 <div id="pinScreen" class="pin-wrapper">
     <div class="pin-box">
         <h2>🔐 Conductor Authentication</h2>
@@ -226,11 +221,9 @@
     </div>
 </div>
 
-<!-- Full-Screen Conductor Dashboard -->
 <main id="conductorPanel" class="dashboard-grid hidden">
-    <!-- Left Form Column -->
     <section class="panel-card">
-        <h3>➕ ಹೊಸ ಬಸ್ ಮತ್ತು ರೂಟ್ ಸೇರಿಸು</h3>
+        <h3>➕ ಹೊಸ ಬಸ್ ಮತ್ತು ರೂಟ್ ಸೆಟ್ ಮಾಡು</h3>
         <label>ಬಸ್ ನಂಬರ್ (Bus Number):</label>
         <input type="text" id="busNumber" placeholder="ಉದಾ: KA-22-F-1845">
         
@@ -254,7 +247,6 @@
         <button class="add-btn" onclick="addBus()">🚀 Start Live Tracking</button>
     </section>
 
-    <!-- Right Fleet Cards Column -->
     <section class="panel-card">
         <h3>📍 ಚಾಲನೆಯಲ್ಲಿರುವ ಬಸ್‌ಗಳು (Auto-Updating every 15s)</h3>
         <div class="fleet-grid" id="conductorBusList"></div>
@@ -266,13 +258,9 @@
     const AUTH_KEY = "ksrtc_conductor_unlocked";
 
     const corridors = [
-        [
-            "Bailhongal", "Anigol", "Nayanagar", "Kenganur", "Aravali",
-            "Belavadi", "Pattihal KB", "Budarakatti", "Tadakoda",
-            "Garag", "Mummigatti Cross", "Dharwad"
-        ],
+        ["Bailhongal", "Anigol", "Nayanagar", "Kenganur", "Aravali", "Belavadi", "Pattihal KB", "Kodanpur", "Kulamanatti", "Kittur"],
+        ["Pattihal KB", "Budarakatti", "Tadakoda", "Garag", "Mummigatti Cross", "Dharwad"],
         ["Belagavi", "Sambra", "Sulebhavi", "Nesargi", "Sampgaon", "Bailhongal"],
-        ["Pattihal KB", "Kodanpur", "Kulamanatti", "Kittur"],
         ["Bailhongal", "Murgod", "Yaragatti", "Saundatti"]
     ];
 
@@ -319,8 +307,8 @@
         let startSel = document.getElementById("startVillage");
         let endSel = document.getElementById("endVillage");
         allVillages.forEach(v => {
-            startSel.innerHTML += `<option value="${v}" ${v === 'Pattihal KB' ? 'selected' : ''}>${v}</option>`;
-            endSel.innerHTML += `<option value="${v}" ${v === 'Dharwad' ? 'selected' : ''}>${v}</option>`;
+            startSel.innerHTML += `<option value="${v}" ${v === 'Bailhongal' ? 'selected' : ''}>${v}</option>`;
+            endSel.innerHTML += `<option value="${v}" ${v === 'Kittur' ? 'selected' : ''}>${v}</option>`;
         });
         autoDetectStops();
     }
@@ -396,7 +384,7 @@
         let end = document.getElementById("endVillage").value;
         let data = {
             busNumber: document.getElementById("busNumber").value,
-            routeName: `${start} ⇄ ${end}`,
+            routeName: `${start} ➔ ${end}`,
             routeStops: detectedStopsList.join(","),
             currentStop: document.getElementById("initialStop").value
         };
