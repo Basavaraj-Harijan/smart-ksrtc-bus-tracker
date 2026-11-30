@@ -2,77 +2,308 @@
 <html lang="kn">
 <head>
     <meta charset="UTF-8">
-    <title>Smart KSRTC - Live Bus Marker on Google Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart KSRTC - Live Full-Screen Bus Tracker</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f6; margin: 0; padding: 20px; }
-        .container { max-width: 700px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .header { background: #b71c1c; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .header h1 { margin: 0; font-size: 22px; }
-        .header p { margin: 5px 0 0; font-size: 13px; opacity: 0.9; }
-        .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 13px; color: #555; }
-        .conductor-link { background: #1a237e; color: white; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #1e293b;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
 
-        .bus-card { border: 1px solid #e0e0e0; border-top: 5px solid #2e7d32; padding: 15px 18px; border-radius: 10px; margin-bottom: 16px; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        .bus-header-bar { cursor: pointer; user-select: none; padding: 4px; border-radius: 6px; }
-        .bus-header-bar:hover { background: #f5f7fa; }
+        /* Top Full-Width Navbar */
+        .top-navbar {
+            background: linear-gradient(135deg, #991b1b 0%, #b91c1c 50%, #1e3a8a 100%);
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            flex-shrink: 0;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-icon {
+            background: rgba(255,255,255,0.18);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 22px;
+        }
+        .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+        .brand p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+        .nav-actions { display: flex; align-items: center; gap: 14px; }
+        .live-pill {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #34d399;
+            color: #a7f3d0;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pulse-dot {
+            width: 8px; height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: blink 1.2s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .conductor-btn {
+            background: #ffffff;
+            color: #1e3a8a;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: transform 0.15s;
+        }
+        .conductor-btn:hover { transform: translateY(-1px); }
+
+        /* Main Full-Screen Split Layout */
+        .main-workspace {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 64px);
+            overflow: hidden;
+        }
+
+        /* Left Sidebar: Bus Cards & Route Timeline */
+        .sidebar {
+            width: 430px;
+            max-width: 100%;
+            background: #f1f5f9;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            z-index: 500;
+        }
+
+        .search-area {
+            padding: 14px 16px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .search-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-input:focus { border-color: #1d4ed8; }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .bus-list-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+        }
+
+        /* Bus Card */
+        .bus-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid #16a34a;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+            transition: all 0.2s;
+        }
+        .bus-card.selected-bus {
+            border-color: #1d4ed8;
+            border-left-width: 6px;
+            box-shadow: 0 4px 16px rgba(29, 78, 216, 0.18);
+        }
+
+        .bus-header-bar { cursor: pointer; user-select: none; }
         .bus-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .bus-num { font-size: 19px; font-weight: bold; color: #1a237e; }
-        .toggle-icon { font-size: 14px; color: #1a237e; margin-left: 8px; }
-        .time-badge { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .route-summary { display: flex; justify-content: space-between; align-items: center; color: #444; font-size: 14px; flex-wrap: wrap; gap: 6px; }
-        .mini-live { background: #fff3e0; color: #e65100; padding: 3px 10px; border-radius: 10px; font-weight: bold; font-size: 12px; border: 1px solid #ffcc80; }
+        .bus-num { font-size: 17px; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 6px; }
+        .time-badge { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .route-title { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px; }
 
-        .timeline-wrapper { margin-top: 15px; border-top: 1px dashed #ddd; padding-top: 12px; }
+        .status-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #c2410c;
+        }
+        .focus-map-btn {
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .focus-map-btn:hover { background: #1d4ed8; }
+
+        /* Timeline inside card */
+        .timeline-wrapper { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
         .timeline-wrapper.minimized { display: none; }
 
-        .live-map { width: 100%; height: 270px; border-radius: 10px; border: 2px solid #1a237e; margin-bottom: 15px; z-index: 1; }
-
-        .bus-map-marker {
-            background: #b71c1c;
-            color: white;
-            font-weight: bold;
+        .timeline { position: relative; margin: 6px 0 4px 12px; padding-left: 22px; border-left: 3px solid #cbd5e1; }
+        .stop-item {
+            position: relative;
+            margin-bottom: 10px;
             font-size: 13px;
-            padding: 5px 10px;
+            color: #64748b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .stop-dot {
+            position: absolute;
+            left: -29px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            border: 2px solid white;
+        }
+        .stop-item.passed { color: #16a34a; opacity: 0.85; }
+        .stop-item.passed .stop-dot { background: #16a34a; }
+        .stop-item.current {
+            color: #14532d;
+            font-weight: 700;
+            background: #dcfce7;
+            border: 1px solid #86efac;
+        }
+        .stop-item.current .stop-dot {
+            background: #16a34a;
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.25);
+        }
+        .live-tag { background: #16a34a; color: white; font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 700; }
+        .eta-tag { background: #ffedd5; color: #c2410c; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+
+        /* Right Side: Full-Screen Map */
+        .map-pane {
+            flex: 1;
+            position: relative;
+            height: 100%;
+        }
+        #fullScreenMap {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .map-overlay-card {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(6px);
+            padding: 10px 16px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 800;
+            font-size: 12px;
+            color: #1e293b;
+            border-left: 4px solid #b91c1c;
+        }
+
+        /* Custom Glowing Bus Marker on Map */
+        .bus-map-marker {
+            background: linear-gradient(135deg, #b91c1c, #dc2626);
+            color: white;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 6px 12px;
             border-radius: 20px;
             border: 3px solid #ffffff;
-            box-shadow: 0 0 15px rgba(183, 28, 28, 0.9);
+            box-shadow: 0 4px 15px rgba(185, 28, 28, 0.85);
             white-space: nowrap;
             text-align: center;
             animation: busGlow 1.5s infinite;
         }
         @keyframes busGlow {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.08); }
-            100% { transform: scale(1); }
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
         }
 
-        .timeline { position: relative; margin: 10px 0 5px 15px; padding-left: 25px; border-left: 3px solid #cfd8dc; }
-        .stop-item { position: relative; margin-bottom: 14px; font-size: 14px; color: #546e7a; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: 6px; }
-        .stop-dot { position: absolute; left: -33px; width: 13px; height: 13px; border-radius: 50%; background: #cfd8dc; border: 2px solid white; }
-        .stop-item.passed { color: #2e7d32; opacity: 0.85; }
-        .stop-item.passed .stop-dot { background: #2e7d32; }
-        .stop-item.current { color: #1b5e20; font-weight: bold; font-size: 15px; background: #e8f5e9; border: 1px solid #81c784; }
-        .stop-item.current .stop-dot { background: #00c853; box-shadow: 0 0 0 4px rgba(0, 200, 83, 0.3); }
-        .live-tag { background: #00c853; color: white; font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: bold; }
-        .eta-tag { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; font-size: 12px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+        /* Responsive Mobile View */
+        @media (max-width: 850px) {
+            body { height: auto; overflow: auto; }
+            .main-workspace { flex-direction: column-reverse; height: auto; }
+            .map-pane { height: 48vh; }
+            .sidebar { width: 100%; height: auto; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <h1>🚌 Smart KSRTC Live Map & Bus Tracker</h1>
-        <p>Auto-Pilot Round-Trip Tracking + Google Map + ETA (Click Bus Number to Minimize/Expand)</p>
+<header class="top-navbar">
+    <div class="brand">
+        <div class="brand-icon">🚌</div>
+        <div>
+            <h1>Smart KSRTC Live Radar</h1>
+            <p>Rural Corridor Tracking • Belagavi – Bailhongal – Pattihal KB – Dharwad</p>
+        </div>
     </div>
-
-    <div class="nav-bar">
-        <span>🔄 Live Auto-Sync (5s)</span>
-        <a href="/conductor.html" class="conductor-link">👮 Conductor Panel ➔</a>
+    <div class="nav-actions">
+        <div class="live-pill"><span class="pulse-dot"></span> Live Sync (5s)</div>
+        <a href="/conductor.html" class="conductor-btn">👮 Conductor Panel</a>
     </div>
+</header>
 
-    <div id="busList"></div>
+<div class="main-workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+        <div class="search-area">
+            <input type="text" id="searchBox" class="search-input" placeholder="🔍 ಊರು ಅಥವಾ ಬಸ್ ನಂಬರ್ ಹುಡುಕಿ (ಉದಾ: Pattihal KB, Garag)..." oninput="filterAndRender()">
+        </div>
+        <div class="stats-bar">
+            <span id="activeBusCount">Active Buses: 0</span>
+            <span>Click bus header to expand/collapse</span>
+        </div>
+        <div class="bus-list-scroll" id="busList"></div>
+    </aside>
+
+    <!-- Right Full-Screen Map -->
+    <main class="map-pane">
+        <div id="fullScreenMap"></div>
+        <div class="map-overlay-card">
+            <b>🗺️ Live Corridor Map</b><br>
+            ಎಡಗಡೆ ಬಸ್ ಆಯ್ಕೆ ಮಾಡಿದರೆ ನೇರವಾಗಿ ಆ ಬಸ್ ಲೊಕೇಶನ್‌ಗೆ ಜೂಮ್ ಆಗುತ್ತದೆ.
+        </div>
+    </main>
 </div>
 
 <script>
@@ -102,138 +333,187 @@
         "Saundatti": [15.7689, 75.1181]
     };
 
+    let allBusesData = [];
     let minimizedBuses = {};
-    let mapInstances = {};
+    let selectedBusId = null;
+
+    // Initialize Full-Screen Google Map once
+    const mainMap = L.map('fullScreenMap').setView([15.6540, 74.7785], 11);
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 19,
+        attribution: '© Google Maps'
+    }).addTo(mainMap);
+
+    let mapLayerGroup = L.layerGroup().addTo(mainMap);
 
     function toggleRoute(id) {
         minimizedBuses[id] = !minimizedBuses[id];
         let wrapper = document.getElementById("route-wrapper-" + id);
         let icon = document.getElementById("toggle-icon-" + id);
-        if (minimizedBuses[id]) {
-            wrapper.classList.add("minimized");
-            icon.textContent = "▶";
-        } else {
-            wrapper.classList.remove("minimized");
-            icon.textContent = "▼";
-            if (mapInstances[id]) {
-                setTimeout(() => mapInstances[id].invalidateSize(), 100);
+        if (wrapper && icon) {
+            if (minimizedBuses[id]) {
+                wrapper.classList.add("minimized");
+                icon.textContent = "▶";
+            } else {
+                wrapper.classList.remove("minimized");
+                icon.textContent = "▼";
             }
         }
     }
 
-    function renderGoogleMap(bus, stopsArray) {
-        let mapDivId = "map-" + bus.id;
-        let currentCoords = villageCoords[bus.currentStop] || [15.6540, 74.7785];
-
-        if (mapInstances[bus.id]) {
-            mapInstances[bus.id].remove();
+    function focusBusOnMap(id, stopName, event) {
+        if (event) event.stopPropagation();
+        selectedBusId = id;
+        let coords = villageCoords[stopName];
+        if (coords) {
+            mainMap.flyTo(coords, 14, { duration: 1.0 });
         }
+        filterAndRender();
+    }
 
-        let map = L.map(mapDivId).setView(currentCoords, 12);
-        mapInstances[bus.id] = map;
+    function updateFullScreenMap(buses) {
+        mapLayerGroup.clearLayers();
+        let allBounds = [];
 
-        L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-            maxZoom: 19,
-            attribution: '© Google Maps'
-        }).addTo(map);
+        buses.forEach(bus => {
+            let rawStops = bus.routeStops ? bus.routeStops.split(",") : [bus.currentStop];
+            let stopsArray = bus.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+            let routeLatLngs = [];
 
-        let routeLatLngs = [];
-        stopsArray.forEach(stopName => {
-            if (villageCoords[stopName]) {
-                routeLatLngs.push(villageCoords[stopName]);
-                L.circleMarker(villageCoords[stopName], {
-                    radius: 5,
-                    color: '#1a237e',
-                    fillColor: '#ffffff',
-                    fillOpacity: 1
-                }).addTo(map).bindPopup("Stop: " + stopName);
+            stopsArray.forEach(stopName => {
+                if (villageCoords[stopName]) {
+                    routeLatLngs.push(villageCoords[stopName]);
+                    allBounds.push(villageCoords[stopName]);
+                    L.circleMarker(villageCoords[stopName], {
+                        radius: 5,
+                        color: '#1e3a8a',
+                        fillColor: '#ffffff',
+                        fillOpacity: 1,
+                        weight: 2
+                    }).addTo(mapLayerGroup).bindPopup(`<b>Stop:</b> ${stopName}`);
+                }
+            });
+
+            if (routeLatLngs.length > 1) {
+                L.polyline(routeLatLngs, {
+                    color: bus.id === selectedBusId ? '#dc2626' : '#2563eb',
+                    weight: bus.id === selectedBusId ? 5 : 4,
+                    opacity: 0.75
+                }).addTo(mapLayerGroup);
+            }
+
+            let currentCoords = villageCoords[bus.currentStop];
+            if (currentCoords) {
+                let dirText = bus.direction === "RETURN" ? "⬅️ Return" : "➡️ Going";
+                let busIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>${dirText}: ${bus.currentStop}</small></div>`,
+                    iconSize: [145, 44],
+                    iconAnchor: [72, 22]
+                });
+
+                let marker = L.marker(currentCoords, { icon: busIcon })
+                    .addTo(mapLayerGroup)
+                    .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>Route: ${bus.routeName}<br>Now at: <b>${bus.currentStop}</b> (${dirText})<br>Updated: ${bus.lastUpdated || 'Live'}`);
+
+                if (bus.id === selectedBusId) {
+                    marker.openPopup();
+                }
             }
         });
 
-        if (routeLatLngs.length > 1) {
-            L.polyline(routeLatLngs, { color: '#1565c0', weight: 4, opacity: 0.7 }).addTo(map);
+        if (!selectedBusId && allBounds.length > 0) {
+            mainMap.fitBounds(allBounds, { padding: [45, 45], maxZoom: 12 });
         }
+    }
 
-        let dirText = bus.direction === "RETURN" ? "⬅️ Returning" : "➡️ Going";
-        let busIcon = L.divIcon({
-            className: '',
-            html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>${dirText}: ${bus.currentStop}</small></div>`,
-            iconSize: [145, 44],
-            iconAnchor: [72, 22]
+    function filterAndRender() {
+        let query = document.getElementById("searchBox").value.trim().toLowerCase();
+        let filtered = allBusesData.filter(b => {
+            if (!query) return true;
+            return (b.busNumber && b.busNumber.toLowerCase().includes(query)) ||
+                   (b.routeName && b.routeName.toLowerCase().includes(query)) ||
+                   (b.routeStops && b.routeStops.toLowerCase().includes(query)) ||
+                   (b.currentStop && b.currentStop.toLowerCase().includes(query));
         });
 
-        L.marker(currentCoords, { icon: busIcon })
-            .addTo(map)
-            .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>ಸ್ಥಿತಿ: <b>${dirText}</b><br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b><br>🕒 ${bus.lastUpdated || 'Live'}`)
-            .openPopup();
+        document.getElementById("activeBusCount").textContent = `Active Buses: ${filtered.length}`;
+        let list = document.getElementById("busList");
+
+        if (filtered.length === 0) {
+            list.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಲೈವ್ ಇಲ್ಲ ಅಥವಾ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದಾಣಿಕೆಯಾಗಿಲ್ಲ.</p>";
+            updateFullScreenMap([]);
+            return;
+        }
+
+        list.innerHTML = "";
+        filtered.forEach(b => {
+            let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
+            let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+            let dirBadge = b.direction === "RETURN" ? "⬅️ Return" : "➡️ Going";
+            let currentIndex = stopsArray.indexOf(b.currentStop);
+            let isMin = minimizedBuses[b.id] === true;
+            let isSelected = b.id === selectedBusId;
+
+            let timelineHTML = `<div class="timeline">`;
+            stopsArray.forEach((stopName, index) => {
+                let statusClass = "";
+                let badge = "";
+
+                if (index < currentIndex) {
+                    statusClass = "passed";
+                    badge = "<span>✓ Passed</span>";
+                } else if (index === currentIndex) {
+                    statusClass = "current";
+                    badge = `<span class="live-tag">🚌 LIVE HERE</span>`;
+                } else {
+                    let mins = (index - currentIndex) * 6;
+                    badge = `<span class="eta-tag">⏳ ~${mins}m</span>`;
+                }
+
+                timelineHTML += `
+                    <div class="stop-item ${statusClass}">
+                        <span class="stop-dot"></span>
+                        <span>${stopName}</span>
+                        ${badge}
+                    </div>`;
+            });
+            timelineHTML += `</div>`;
+
+            list.innerHTML += `
+                <div class="bus-card ${isSelected ? 'selected-bus' : ''}">
+                    <div class="bus-header-bar" onclick="toggleRoute(${b.id})">
+                        <div class="bus-top">
+                            <span class="bus-num">🚌 ${b.busNumber} <span id="toggle-icon-${b.id}" style="font-size:12px;">${isMin ? '▶' : '▼'}</span></span>
+                            <span class="time-badge">🕒 ${b.lastUpdated || 'Live'}</span>
+                        </div>
+                        <div class="route-title">📍 ${b.routeName}</div>
+                        <div class="status-strip">
+                            <span>${dirBadge} • ${b.currentStop}</span>
+                            <button type="button" class="focus-map-btn" onclick="focusBusOnMap(${b.id}, '${b.currentStop}', event)">🎯 Map View</button>
+                        </div>
+                    </div>
+                    <div id="route-wrapper-${b.id}" class="timeline-wrapper ${isMin ? 'minimized' : ''}">
+                        ${timelineHTML}
+                    </div>
+                </div>`;
+        });
+
+        updateFullScreenMap(filtered);
     }
 
     function loadBuses() {
         fetch("/buses")
             .then(res => res.json())
             .then(buses => {
-                let list = document.getElementById("busList");
-                list.innerHTML = buses.length === 0 ? "<p style='text-align:center;color:#777;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಲೈವ್ ಇಲ್ಲ.</p>" : "";
-                
-                buses.forEach(b => {
-                    let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
-                    // ಬಸ್ ಮರಳಿ ಬರುತ್ತಿದ್ದರೆ (RETURN) ಸ್ಟಾಪ್ ಪಟ್ಟಿಯನ್ನು ಉಲ್ಟಾ ಮಾಡುವುದು
-                    let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
-                    let dirBadge = b.direction === "RETURN" ? "⬅️ Return Trip" : "➡️ Going";
-                    let currentIndex = stopsArray.indexOf(b.currentStop);
-                    let isMin = minimizedBuses[b.id] === true;
-
-                    let timelineHTML = `<div class="timeline">`;
-                    stopsArray.forEach((stopName, index) => {
-                        let statusClass = "";
-                        let badge = "";
-
-                        if (index < currentIndex) {
-                            statusClass = "passed";
-                            badge = "<span>✓ Passed</span>";
-                        } else if (index === currentIndex) {
-                            statusClass = "current";
-                            badge = `<span class="live-tag">🚌 LIVE HERE</span>`;
-                        } else {
-                            let mins = (index - currentIndex) * 6;
-                            badge = `<span class="eta-tag">⏳ ~${mins} mins</span>`;
-                        }
-
-                        timelineHTML += `
-                            <div class="stop-item ${statusClass}">
-                                <span class="stop-dot"></span>
-                                <span>${stopName}</span>
-                                ${badge}
-                            </div>`;
-                    });
-                    timelineHTML += `</div>`;
-
-                    list.innerHTML += `
-                        <div class="bus-card">
-                            <div class="bus-header-bar" onclick="toggleRoute(${b.id})">
-                                <div class="bus-top">
-                                    <span class="bus-num">🚌 ${b.busNumber} <span id="toggle-icon-${b.id}" class="toggle-icon">${isMin ? '▶' : '▼'}</span></span>
-                                    <span class="time-badge">🕒 ${b.lastUpdated || 'Just now'}</span>
-                                </div>
-                                <div class="route-summary">
-                                    <span>📍 <b>${b.routeName}</b></span>
-                                    <span class="mini-live">${dirBadge} • Now at: ${b.currentStop}</span>
-                                </div>
-                            </div>
-                            <div id="route-wrapper-${b.id}" class="timeline-wrapper ${isMin ? 'minimized' : ''}">
-                                <div id="map-${b.id}" class="live-map"></div>
-                                ${timelineHTML}
-                            </div>
-                        </div>`;
-                });
-
-                buses.forEach(b => {
-                    let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
-                    let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
-                    if (!minimizedBuses[b.id]) {
-                        renderGoogleMap(b, stopsArray);
+                allBusesData = buses;
+                if (selectedBusId) {
+                    let activeBus = buses.find(x => x.id === selectedBusId);
+                    if (activeBus && villageCoords[activeBus.currentStop]) {
+                        mainMap.panTo(villageCoords[activeBus.currentStop]);
                     }
-                });
+                }
+                filterAndRender();
             });
     }
 

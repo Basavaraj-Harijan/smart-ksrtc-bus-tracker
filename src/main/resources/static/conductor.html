@@ -2,98 +2,269 @@
 <html lang="kn">
 <head>
     <meta charset="UTF-8">
-    <title>Smart KSRTC - Conductor Auto-Pilot Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart KSRTC - Conductor Full-Screen Control Center</title>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #e8eaf6; margin: 0; padding: 20px; }
-        .container { max-width: 650px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.12); }
-        .header { background: #1a237e; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .header h1 { margin: 0; font-size: 21px; }
-        .nav-bar { display: flex; justify-content: flex-end; margin-bottom: 15px; }
-        .passenger-link { background: #b71c1c; color: white; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-        .form-box { background: #f5f5f5; padding: 16px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; }
-        .form-box h3 { margin-top: 0; color: #1a237e; font-size: 16px; }
-        
-        /* Start Village - Swap Button - End Village Row */
-        .route-select-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+        /* Full-Width Top Navbar */
+        .top-navbar {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+            color: white;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .brand h1 { font-size: 20px; font-weight: 700; }
+        .brand p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+        .nav-actions { display: flex; gap: 10px; align-items: center; }
+        .passenger-link {
+            background: #dc2626;
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .lock-btn {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .hidden { display: none !important; }
+
+        /* Centered Full-Screen PIN Lock */
+        .pin-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .pin-box {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+            border-top: 6px solid #1e3a8a;
+        }
+        .pin-box h2 { color: #1e3a8a; margin-bottom: 8px; font-size: 22px; }
+        .pin-box p { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+        .pin-input {
+            width: 100%;
+            padding: 14px;
+            font-size: 24px;
+            letter-spacing: 10px;
+            text-align: center;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            outline: none;
+        }
+        .pin-input:focus { border-color: #1e3a8a; }
+        .unlock-btn {
+            width: 100%;
+            padding: 13px;
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pin-error { color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 12px; min-height: 18px; }
+
+        /* Full-Screen 2-Column Admin Grid */
+        .dashboard-grid {
+            max-width: 1320px;
+            width: 100%;
+            margin: 24px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 430px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .panel-card {
+            background: white;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+        .panel-card h3 {
+            color: #1e3a8a;
+            font-size: 17px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        label { font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 5px; }
+        input[type="text"], select {
+            width: 100%;
+            padding: 11px 12px;
+            margin-bottom: 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        .route-select-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
         .route-select-row > div { flex: 1; }
         .route-select-row select { margin-bottom: 0; }
         .swap-btn {
-            background: #1565c0;
+            background: #1d4ed8;
             color: white;
             border: none;
-            border-radius: 6px;
-            padding: 9px 14px;
+            border-radius: 8px;
+            padding: 10px 14px;
             font-size: 18px;
             font-weight: bold;
             cursor: pointer;
-            height: 40px;
-            transition: background 0.2s, transform 0.2s;
+            height: 42px;
         }
-        .swap-btn:hover { background: #0d47a1; transform: scale(1.06); }
+        .swap-btn:hover { background: #1e40af; }
 
-        label { font-size: 12px; font-weight: bold; color: #444; display: block; margin-bottom: 4px; }
-        input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        .preview-box { background: #e8f5e9; border: 1px dashed #2e7d32; padding: 10px; border-radius: 6px; font-size: 13px; color: #1b5e20; margin-bottom: 12px; }
-        .add-btn { width: 100%; padding: 11px; background: #2e7d32; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .preview-box {
+            background: #f0fdf4;
+            border: 1px dashed #16a34a;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #15803d;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+        .add-btn {
+            width: 100%;
+            padding: 12px;
+            background: #16a34a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .add-btn:hover { background: #15803d; }
 
-        .control-card { border: 1px solid #c5cae9; border-left: 5px solid #1a237e; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; }
-        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .bus-title { font-size: 17px; font-weight: bold; color: #1a237e; }
+        /* Fleet Grid on Right */
+        .fleet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+        }
+        .control-card {
+            border: 1px solid #cbd5e1;
+            border-top: 5px solid #1e3a8a;
+            padding: 16px;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .bus-title { font-size: 17px; font-weight: 800; color: #1e3a8a; }
         .btn-group { display: flex; gap: 6px; }
-        .auto-btn { border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; color: white; }
-        .auto-on { background: #2e7d32; }
-        .auto-off { background: #757575; }
-        .del-btn { background: #c62828; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .current-status { font-size: 14px; color: #e65100; font-weight: bold; margin-bottom: 10px; }
+        .auto-btn { border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; color: white; }
+        .auto-on { background: #16a34a; }
+        .auto-off { background: #64748b; }
+        .del-btn { background: #dc2626; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .route-sub { font-size: 13px; color: #475569; font-weight: 600; margin-bottom: 6px; }
+        .current-status { font-size: 13px; color: #c2410c; font-weight: 700; margin-bottom: 12px; background: #fff7ed; padding: 6px 10px; border-radius: 6px; }
         .action-row { display: flex; gap: 8px; }
         .action-row select { margin-bottom: 0; flex: 2; }
-        .update-btn { flex: 1; background: #1565c0; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .update-btn { flex: 1; background: #1d4ed8; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <h1>👮 KSRTC Conductor Auto-Pilot Panel</h1>
-        <p>ಒಮ್ಮೆ ಬಸ್ ಸ್ಟಾರ್ಟ್ ಮಾಡಿದರೆ ಸಾಕು — ಹೋಗುವುದು & ಮರಳಿ ಬರುವುದು Auto-Update!</p>
+<header class="top-navbar">
+    <div class="brand">
+        <h1>👮 KSRTC Conductor Control Center</h1>
+        <p>Auto-Pilot Round-Trip Fleet Management & Live Stop Override</p>
     </div>
-
-    <div class="nav-bar">
-        <a href="/index.html" class="passenger-link">🚌 Passenger Live Map View ➔</a>
+    <div class="nav-actions">
+        <button type="button" id="lockPanelBtn" class="lock-btn hidden" onclick="lockConductorPanel()">🔒 Lock Panel</button>
+        <a href="/index.html" class="passenger-link">🚌 Full-Screen Map View ➔</a>
     </div>
+</header>
 
-    <div class="form-box">
+<!-- PIN Lock Screen -->
+<div id="pinScreen" class="pin-wrapper">
+    <div class="pin-box">
+        <h2>🔐 Conductor Authentication</h2>
+        <p>ಕಂಡಕ್ಟರ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಲು 4-ಅಂಕಿಯ PIN ಹಾಕು (Demo PIN: <b>1234</b>)</p>
+        <input type="password" id="conductorPinInput" class="pin-input" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') verifyPin()">
+        <button type="button" class="unlock-btn" onclick="verifyPin()">Unlock Control Center</button>
+        <div id="pinError" class="pin-error"></div>
+    </div>
+</div>
+
+<!-- Full-Screen Conductor Dashboard -->
+<main id="conductorPanel" class="dashboard-grid hidden">
+    <!-- Left Form Column -->
+    <section class="panel-card">
         <h3>➕ ಹೊಸ ಬಸ್ ಮತ್ತು ರೂಟ್ ಸೇರಿಸು</h3>
-        <input type="text" id="busNumber" placeholder="ಬಸ್ ನಂಬರ್ (ಉದಾ: KA-22-F-1845)">
+        <label>ಬಸ್ ನಂಬರ್ (Bus Number):</label>
+        <input type="text" id="busNumber" placeholder="ಉದಾ: KA-22-F-1845">
         
         <div class="route-select-row">
             <div>
-                <label>ಎಲ್ಲಿಂದ (Start Village):</label>
+                <label>ಎಲ್ಲಿಂದ (Start):</label>
                 <select id="startVillage" onchange="autoDetectStops()"></select>
             </div>
-            
-            <button type="button" class="swap-btn" onclick="swapVillages()" title="Swap Start & End Villages">⇄</button>
-            
+            <button type="button" class="swap-btn" onclick="swapVillages()" title="Swap Start & End">⇄</button>
             <div>
-                <label>ಎಲ್ಲಿಗೆ (End Village):</label>
+                <label>ಎಲ್ಲಿಗೆ (End):</label>
                 <select id="endVillage" onchange="autoDetectStops()"></select>
             </div>
         </div>
 
         <div class="preview-box" id="autoStopsPreview"></div>
 
-        <label>ಈಗ ಬಸ್ ಇರುವ ಮೊದಲ ಸ್ಟಾಪ್ (Current Stop):</label>
+        <label>ಪ್ರಸ್ತುತ ಸ್ಟಾಪ್ (Starting Stop):</label>
         <select id="initialStop"></select>
 
-        <button class="add-btn" onclick="addBus()">Start Auto-Tracking Bus</button>
-    </div>
+        <button class="add-btn" onclick="addBus()">🚀 Start Live Tracking</button>
+    </section>
 
-    <h3>📍 ಚಾಲನೆಯಲ್ಲಿರುವ ಬಸ್‌ಗಳು (Auto-Updating every 15s):</h3>
-    <div id="conductorBusList"></div>
-</div>
+    <!-- Right Fleet Cards Column -->
+    <section class="panel-card">
+        <h3>📍 ಚಾಲನೆಯಲ್ಲಿರುವ ಬಸ್‌ಗಳು (Auto-Updating every 15s)</h3>
+        <div class="fleet-grid" id="conductorBusList"></div>
+    </section>
+</main>
 
 <script>
+    const CONDUCTOR_PIN = "1234";
+    const AUTH_KEY = "ksrtc_conductor_unlocked";
+
     const corridors = [
         [
             "Bailhongal", "Anigol", "Nayanagar", "Kenganur", "Aravali",
@@ -107,6 +278,42 @@
 
     const allVillages = [...new Set(corridors.flat())];
     let detectedStopsList = [];
+    let panelTimer = null;
+
+    function verifyPin() {
+        let entered = document.getElementById("conductorPinInput").value.trim();
+        let errEl = document.getElementById("pinError");
+        if (entered === CONDUCTOR_PIN) {
+            sessionStorage.setItem(AUTH_KEY, "true");
+            errEl.textContent = "";
+            document.getElementById("conductorPinInput").value = "";
+            showUnlockedPanel();
+        } else {
+            errEl.textContent = "❌ ತಪ್ಪಾದ PIN! ಸರಿಯಾದ PIN ಹಾಕು (Demo: 1234).";
+        }
+    }
+
+    function lockConductorPanel() {
+        sessionStorage.removeItem(AUTH_KEY);
+        document.getElementById("conductorPanel").classList.add("hidden");
+        document.getElementById("lockPanelBtn").classList.add("hidden");
+        document.getElementById("pinScreen").classList.remove("hidden");
+        document.getElementById("conductorPinInput").focus();
+        if (panelTimer) {
+            clearInterval(panelTimer);
+            panelTimer = null;
+        }
+    }
+
+    function showUnlockedPanel() {
+        document.getElementById("pinScreen").classList.add("hidden");
+        document.getElementById("conductorPanel").classList.remove("hidden");
+        document.getElementById("lockPanelBtn").classList.remove("hidden");
+        loadConductorBuses();
+        if (!panelTimer) {
+            panelTimer = setInterval(loadConductorBuses, 5000);
+        }
+    }
 
     function initDropdowns() {
         let startSel = document.getElementById("startVillage");
@@ -118,7 +325,6 @@
         autoDetectStops();
     }
 
-    // ಎರಡು ಬದಿಯ ಬಾಣ (⇄) ಒತ್ತಿದಾಗ Start ಮತ್ತು End ಊರುಗಳನ್ನು ಬದಲಾಯಿಸುವ ಫಂಕ್ಷನ್
     function swapVillages() {
         let startSel = document.getElementById("startVillage");
         let endSel = document.getElementById("endVillage");
@@ -144,7 +350,7 @@
         if (!found) found = start === end ? [start] : [start, end];
 
         detectedStopsList = found;
-        document.getElementById("autoStopsPreview").innerHTML = `<b>🛣️ Route Stops (${found.length}):</b><br>` + found.join(" ➔ ");
+        document.getElementById("autoStopsPreview").innerHTML = `<b>🛣️ Auto-Detected Stops (${found.length}):</b><br>` + found.join(" ➔ ");
         document.getElementById("initialStop").innerHTML = found.map(s => `<option value="${s}">${s}</option>`).join("");
     }
 
@@ -153,16 +359,20 @@
             .then(res => res.json())
             .then(buses => {
                 let list = document.getElementById("conductorBusList");
+                if (buses.length === 0) {
+                    list.innerHTML = "<p style='color:#64748b;'>ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಎಡಗಡೆ ಫಾರ್ಮ್ ಬಳಸಿ ಹೊಸ ಬಸ್ ಸೇರಿಸಿ.</p>";
+                    return;
+                }
                 list.innerHTML = "";
                 buses.forEach(b => {
                     let busStops = b.routeStops ? b.routeStops.split(",") : allVillages;
                     let options = busStops.map(s => `<option value="${s}" ${s === b.currentStop ? 'selected' : ''}>${s}</option>`).join("");
-                    let dirLabel = b.direction === "RETURN" ? "⬅️ Return Trip (ಮರಳಿ ಬರುತ್ತಿದೆ)" : "➡️ Forward Trip (ಹೋಗುತ್ತಿದೆ)";
+                    let dirLabel = b.direction === "RETURN" ? "⬅️ Return Trip" : "➡️ Forward Trip";
                     
                     list.innerHTML += `
                         <div class="control-card">
                             <div class="card-top">
-                                <span class="bus-title">🚌 ${b.busNumber} (${b.routeName})</span>
+                                <span class="bus-title">🚌 ${b.busNumber}</span>
                                 <div class="btn-group">
                                     <button class="auto-btn ${b.autoMode ? 'auto-on' : 'auto-off'}" onclick="toggleAuto(${b.id})">
                                         ${b.autoMode ? '⚡ Auto: ON' : '⏸️ Auto: OFF'}
@@ -170,10 +380,11 @@
                                     <button class="del-btn" onclick="deleteBus(${b.id}, '${b.busNumber}')">🗑️</button>
                                 </div>
                             </div>
-                            <div class="current-status">📍 ${b.currentStop} | ${dirLabel} (🕒 ${b.lastUpdated || 'Now'})</div>
+                            <div class="route-sub">📍 ${b.routeName}</div>
+                            <div class="current-status">${dirLabel} • Now at: ${b.currentStop} (🕒 ${b.lastUpdated || 'Now'})</div>
                             <div class="action-row">
                                 <select id="stopSelect-${b.id}">${options}</select>
-                                <button class="update-btn" onclick="updateStop(${b.id})">Manual Override</button>
+                                <button class="update-btn" onclick="updateStop(${b.id})">Override</button>
                             </div>
                         </div>`;
                 });
@@ -217,8 +428,9 @@
     }
 
     initDropdowns();
-    loadConductorBuses();
-    setInterval(loadConductorBuses, 5000);
+    if (sessionStorage.getItem(AUTH_KEY) === "true") {
+        showUnlockedPanel();
+    }
 </script>
 
 </body>
