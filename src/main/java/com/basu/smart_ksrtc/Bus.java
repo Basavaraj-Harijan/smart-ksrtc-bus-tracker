@@ -14,7 +14,9 @@ public class Bus {
     @Version
     private Long version = 0L; // Optimistic Locking ಗಾಗಿ (Race Condition ತಡೆಯಲು)
 
+    @Column(unique = true, nullable = false)
     private String busNumber;
+
     private String routeName;
 
     @Column(length = 1000)

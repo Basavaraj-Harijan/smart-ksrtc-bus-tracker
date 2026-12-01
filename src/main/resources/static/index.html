@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart KSRTC - Live Full-Screen Bus Tracker</title>
+    <title>Smart KSRTC Karnataka - Live Bus Tracker</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
@@ -81,7 +81,7 @@
         }
 
         .sidebar {
-            width: 440px;
+            width: 450px;
             max-width: 100%;
             background: #f1f5f9;
             border-right: 1px solid #cbd5e1;
@@ -95,17 +95,80 @@
             padding: 14px 16px;
             background: #ffffff;
             border-bottom: 1px solid #e2e8f0;
+            position: relative;
+        }
+        .from-to-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .input-group { position: relative; }
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 4px;
         }
         .search-input {
             width: 100%;
-            padding: 10px 14px;
+            padding: 9px 12px;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
-            font-size: 14px;
+            font-size: 13px;
             outline: none;
             transition: border-color 0.2s;
         }
         .search-input:focus { border-color: #1d4ed8; }
+
+        /* Autocomplete Dropdown for starting letters like 'b' */
+        .suggestion-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1.5px solid #1d4ed8;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+            max-height: 190px;
+            overflow-y: auto;
+            z-index: 1500;
+            display: none;
+        }
+        .suggestion-dropdown.show { display: block; }
+        .suggestion-item {
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+        }
+        .suggestion-item:hover {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+
+        .clear-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #64748b;
+        }
+        .clear-btn {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .clear-btn:hover { background: #e2e8f0; }
 
         .stats-bar {
             display: flex;
@@ -279,8 +342,8 @@
     <div class="brand">
         <div class="brand-icon">🚌</div>
         <div>
-            <h1>Smart KSRTC Live Radar</h1>
-            <p>Real Road Routing • Belagavi – Bailhongal – Pattihal KB – Dharwad</p>
+            <h1>Smart KSRTC Karnataka Live</h1>
+            <p>All Karnataka Coverage • Belagavi CBT – Ramateerth Nagar – Bailhongal – Hubballi – Bengaluru</p>
         </div>
     </div>
     <div class="nav-actions">
@@ -292,11 +355,26 @@
 <div class="main-workspace">
     <aside class="sidebar">
         <div class="search-area">
-            <input type="text" id="searchBox" class="search-input" placeholder="🔍 ಹುಡುಕಿ (ಉದಾ: Belagavi to Dharwad ಅಥವಾ Kittur)..." oninput="filterAndRender()">
+            <div class="from-to-grid">
+                <div class="input-group">
+                    <label for="fromInput">ಎಲ್ಲಿಂದ (From):</label>
+                    <input type="text" id="fromInput" class="search-input" placeholder="Type 'b' e.g. Belagavi CBT" autocomplete="off" oninput="onSearchInput('from')" onfocus="onSearchInput('from')">
+                    <div id="fromDropdown" class="suggestion-dropdown"></div>
+                </div>
+                <div class="input-group">
+                    <label for="toInput">ಎಲ್ಲಿಗೆ (To):</label>
+                    <input type="text" id="toInput" class="search-input" placeholder="Type 'r' e.g. Ramateerth Nagar" autocomplete="off" oninput="onSearchInput('to')" onfocus="onSearchInput('to')">
+                    <div id="toDropdown" class="suggestion-dropdown"></div>
+                </div>
+            </div>
+            <div class="clear-row">
+                <span>Type starting letter (e.g. "b") for places</span>
+                <button type="button" class="clear-btn" onclick="clearSearch()">✕ Reset Filter</button>
+            </div>
         </div>
         <div class="stats-bar">
             <span id="activeBusCount">Matching Buses: 0</span>
-            <span>Click bus header for stops & ETA</span>
+            <span>All Karnataka Routes</span>
         </div>
         <div class="bus-list-scroll" id="busList"></div>
     </aside>
@@ -304,7 +382,7 @@
     <main class="map-pane">
         <div id="fullScreenMap"></div>
         <div class="map-overlay-card">
-            <b>🗺️ Real Road Corridor Map</b><br>
+            <b>🗺️ Karnataka Live Road Map</b><br>
             ನಿಜವಾದ ರಸ್ತೆ ಮಾರ್ಗ ಮತ್ತು ಬಸ್‌ನ ಲೈವ್ ಪಿನ್ ಇಲ್ಲಿದೆ.
         </div>
     </main>
@@ -312,7 +390,17 @@
 
 <script>
     const villageCoords = {
+        // Belagavi City & CBT to Ramateerth Nagar
+        "Belagavi CBT": [15.8548, 74.5069],
         "Belagavi": [15.8497, 74.4977],
+        "Chennamma Circle": [15.8565, 74.5082],
+        "KLE Hospital": [15.8705, 74.5095],
+        "VTU / Machhe": [15.8150, 74.4920],
+        "Ramateerth Nagar": [15.8425, 74.5440],
+        "Ramteerth Nagar": [15.8425, 74.5440],
+        "Hindalga": [15.8620, 74.4680],
+        "Tilakwadi": [15.8420, 74.5020],
+        "Angol": [15.8330, 74.4890],
         "Sambra": [15.8593, 74.6183],
         "Sulebhavi": [15.8540, 74.6650],
         "Nesargi": [15.8858, 74.7644],
@@ -329,12 +417,42 @@
         "Garag": [15.5535, 74.9225],
         "Mummigatti Cross": [15.5245, 74.9590],
         "Dharwad": [15.4589, 75.0078],
+        "Hubballi": [15.3647, 75.1240],
         "Kodanpur": [15.6310, 74.7920],
         "Kulamanatti": [15.6150, 74.8050],
         "Kittur": [15.6015, 74.7885],
         "Murgod": [15.8931, 74.9221],
         "Yaragatti": [15.9667, 75.0167],
-        "Saundatti": [15.7689, 75.1181]
+        "Saundatti": [15.7689, 75.1181],
+        "Gokak": [16.1667, 74.8167],
+        "Athani": [16.7294, 75.0669],
+        "Chikkodi": [16.4289, 74.5936],
+
+        // All Over Karnataka Major Cities & Towns
+        "Bengaluru": [12.9716, 77.5946],
+        "Mysuru": [12.2958, 76.6394],
+        "Mangaluru": [12.9141, 74.8560],
+        "Udupi": [13.3409, 74.7421],
+        "Shivamogga": [13.9299, 75.5681],
+        "Davanagere": [14.4644, 75.9218],
+        "Chitradurga": [14.2226, 76.4007],
+        "Ballari": [15.1394, 76.9214],
+        "Hosapete": [15.2695, 76.3871],
+        "Hampi": [15.3350, 76.4600],
+        "Raichur": [16.2120, 77.3439],
+        "Kalaburagi": [17.3297, 76.8343],
+        "Bidar": [17.9104, 77.5199],
+        "Vijayapura": [16.8302, 75.7100],
+        "Bagalkote": [16.1850, 75.6961],
+        "Gadag": [15.4319, 75.6317],
+        "Haveri": [14.7951, 75.3998],
+        "Karwar": [14.8136, 74.1297],
+        "Sirsi": [14.6195, 74.8354],
+        "Hassan": [13.0033, 76.1004],
+        "Chikkamagaluru": [13.3161, 75.7720],
+        "Tumakuru": [13.3392, 77.1140],
+        "Mandya": [12.5218, 76.8951],
+        "Kolar": [13.1362, 78.1291]
     };
 
     let allBusesData = [];
@@ -342,13 +460,81 @@
     let selectedBusId = null;
     let roadRouteCache = {};
 
-    const mainMap = L.map('fullScreenMap').setView([15.6540, 74.7785], 11);
+    const mainMap = L.map('fullScreenMap').setView([15.8497, 74.4977], 12);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
         maxZoom: 19,
         attribution: '© Google Maps'
     }).addTo(mainMap);
 
     let mapLayerGroup = L.layerGroup().addTo(mainMap);
+
+    function getAllKnownPlaces() {
+        const fromBuses = [];
+        allBusesData.forEach(b => {
+            if (b.routeStops) {
+                b.routeStops.split(",").forEach(s => {
+                    if (s.trim()) fromBuses.push(s.trim());
+                });
+            }
+            if (b.currentStop && b.currentStop.trim()) {
+                fromBuses.push(b.currentStop.trim());
+            }
+        });
+        return [...new Set([...Object.keys(villageCoords), ...fromBuses])].sort((a, b) => a.localeCompare(b));
+    }
+
+    function onSearchInput(type) {
+        const inputEl = document.getElementById(type === "from" ? "fromInput" : "toInput");
+        const dropdownEl = document.getElementById(type === "from" ? "fromDropdown" : "toDropdown");
+        const val = inputEl.value.trim().toLowerCase();
+
+        const places = getAllKnownPlaces();
+        if (!val) {
+            dropdownEl.classList.remove("show");
+            filterAndRender();
+            return;
+        }
+
+        // Start with typed letter first, then contains typed text
+        const startsWithMatches = places.filter(p => p.toLowerCase().startsWith(val));
+        const containsMatches = places.filter(p => !p.toLowerCase().startsWith(val) && p.toLowerCase().includes(val));
+        const matches = [...startsWithMatches, ...containsMatches].slice(0, 12);
+
+        if (matches.length === 0) {
+            dropdownEl.classList.remove("show");
+        } else {
+            dropdownEl.innerHTML = matches.map(place =>
+                `<div class="suggestion-item" onclick="selectSuggestion('${type}', '${place.replace(/'/g, "\\'")}')">📍 ${place}</div>`
+            ).join("");
+            dropdownEl.classList.add("show");
+        }
+
+        filterAndRender();
+    }
+
+    function selectSuggestion(type, placeName) {
+        const inputEl = document.getElementById(type === "from" ? "fromInput" : "toInput");
+        const dropdownEl = document.getElementById(type === "from" ? "fromDropdown" : "toDropdown");
+        inputEl.value = placeName;
+        dropdownEl.classList.remove("show");
+        filterAndRender();
+    }
+
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".input-group")) {
+            document.getElementById("fromDropdown").classList.remove("show");
+            document.getElementById("toDropdown").classList.remove("show");
+        }
+    });
+
+    function clearSearch() {
+        document.getElementById("fromInput").value = "";
+        document.getElementById("toInput").value = "";
+        document.getElementById("fromDropdown").classList.remove("show");
+        document.getElementById("toDropdown").classList.remove("show");
+        selectedBusId = null;
+        filterAndRender();
+    }
 
     function toggleRoute(id) {
         minimizedBuses[id] = !minimizedBuses[id];
@@ -375,41 +561,55 @@
         filterAndRender();
     }
 
-    function matchesRouteQuery(bus, rawQuery) {
-        const q = rawQuery.trim().toLowerCase();
-        if (!q) return true;
+    function getOrderedStops(bus) {
+        let rawStops = bus.routeStops
+            ? bus.routeStops.split(",").map(s => s.trim()).filter(Boolean)
+            : [bus.currentStop];
+        return bus.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+    }
 
-        const busNum = (bus.busNumber || "").toLowerCase();
-        const routeName = (bus.routeName || "").toLowerCase();
-        const routeStopsStr = (bus.routeStops || "").toLowerCase();
-        const currentStop = (bus.currentStop || "").toLowerCase();
+    function matchesFromTo(bus, fromRaw, toRaw) {
+        const fromQ = fromRaw.trim().toLowerCase();
+        const toQ = toRaw.trim().toLowerCase();
 
-        const parts = q.split(/\s*(?:to|->|➔|⇄|-)\s*/).filter(Boolean);
+        if (!fromQ && !toQ) return true;
 
-        if (parts.length >= 2) {
-            const fromPart = parts[0];
-            const toPart = parts[1];
+        const orderedStops = getOrderedStops(bus);
+        const lowerOrdered = orderedStops.map(s => s.toLowerCase());
+        const currentIdx = lowerOrdered.findIndex(s => s === (bus.currentStop || "").trim().toLowerCase());
 
-            const stopsList = (bus.routeStops || "")
-                .split(",")
-                .map(s => s.trim().toLowerCase())
-                .filter(Boolean);
+        if (fromQ && toQ) {
+            const fromIdx = lowerOrdered.findIndex(s => s.includes(fromQ));
+            const toIdx = lowerOrdered.findIndex(s => s.includes(toQ));
 
-            const fromIdx = stopsList.findIndex(s => s.includes(fromPart));
-            const toIdx = stopsList.findIndex(s => s.includes(toPart));
-
-            if (fromIdx !== -1 && toIdx !== -1) {
+            if (fromIdx !== -1 && toIdx !== -1 && fromIdx < toIdx) {
+                if (currentIdx !== -1 && currentIdx > fromIdx) return false;
                 return true;
             }
-            return routeName.includes(fromPart) && routeName.includes(toPart);
+
+            // Also check raw routeStops order so Bailhongal <-> Belagavi works seamlessly
+            const rawStops = (bus.routeStops || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+            const rFrom = rawStops.findIndex(s => s.includes(fromQ));
+            const rTo = rawStops.findIndex(s => s.includes(toQ));
+            if (rFrom !== -1 && rTo !== -1 && rFrom !== rTo) {
+                return true;
+            }
+
+            const routeNameLower = (bus.routeName || "").toLowerCase();
+            return routeNameLower.includes(fromQ) && routeNameLower.includes(toQ);
         }
 
-        return (
-            busNum.includes(q) ||
-            routeName.includes(q) ||
-            routeStopsStr.includes(q) ||
-            currentStop.includes(q)
-        );
+        if (fromQ) {
+            const fromIdx = lowerOrdered.findIndex(s => s.includes(fromQ));
+            if (fromIdx === -1) return false;
+            if (currentIdx !== -1 && currentIdx > fromIdx) return false;
+            return true;
+        }
+
+        const toIdx = lowerOrdered.findIndex(s => s.includes(toQ));
+        if (toIdx === -1) return false;
+        if (currentIdx !== -1 && currentIdx > toIdx) return false;
+        return true;
     }
 
     async function drawRealRoadPolyline(routeLatLngs, isSelected) {
@@ -455,8 +655,7 @@
         let allBounds = [];
 
         buses.forEach(bus => {
-            let rawStops = bus.routeStops ? bus.routeStops.split(",") : [bus.currentStop];
-            let stopsArray = bus.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+            let stopsArray = getOrderedStops(bus);
             let routeLatLngs = [];
 
             stopsArray.forEach(stopName => {
@@ -503,20 +702,22 @@
     }
 
     function filterAndRender() {
-        const rawQuery = document.getElementById("searchBox").value;
-        const trimmedQuery = rawQuery.trim();
-        const filtered = allBusesData.filter(b => matchesRouteQuery(b, trimmedQuery));
+        const fromVal = document.getElementById("fromInput").value;
+        const toVal = document.getElementById("toInput").value;
+        const filtered = allBusesData.filter(b => matchesFromTo(b, fromVal, toVal));
 
         document.getElementById("activeBusCount").textContent = `Matching Buses: ${filtered.length}`;
         const list = document.getElementById("busList");
 
         if (filtered.length === 0) {
-            const labelText = trimmedQuery ? `for "${trimmedQuery}"` : "right now";
+            const routeDesc = (fromVal.trim() || toVal.trim())
+                ? `(${fromVal.trim() || "Any"} ➔ ${toVal.trim() || "Any"})`
+                : "";
             list.innerHTML = `
                 <div class="no-bus-box">
                     <div class="no-bus-icon">🚫🚌</div>
                     <div class="no-bus-title">There is no bus</div>
-                    <div class="no-bus-sub">There is no bus ${labelText}. ಈ ರೂಟ್‌ನಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಇಲ್ಲ.</div>
+                    <div class="no-bus-sub">There is no bus ${routeDesc} right now. ಈ ರೂಟ್‌ನಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ಬಸ್ ಇಲ್ಲ.</div>
                 </div>`;
             updateFullScreenMap([]);
             return;
@@ -524,8 +725,7 @@
 
         list.innerHTML = "";
         filtered.forEach(b => {
-            let rawStops = b.routeStops ? b.routeStops.split(",") : [b.currentStop];
-            let stopsArray = b.direction === "RETURN" ? [...rawStops].reverse() : rawStops;
+            let stopsArray = getOrderedStops(b);
             let dirBadge = b.direction === "RETURN" ? "⬅️ Return" : "➡️ Going";
             let currentIndex = stopsArray.indexOf(b.currentStop);
             let isMin = minimizedBuses[b.id] === true;

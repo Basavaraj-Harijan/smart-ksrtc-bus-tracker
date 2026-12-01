@@ -1,6 +1,8 @@
 package com.basu.smart_ksrtc;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
@@ -20,30 +22,52 @@ public class BusController {
     }
 
     @PostMapping("/add-bus")
-    public Bus addBus(@RequestBody Bus bus) {
+    public ResponseEntity<?> addBus(@RequestBody Bus bus) {
+        if (bus.getBusNumber() == null || bus.getBusNumber().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("ಬಸ್ ನಂಬರ್ ಕಡ್ಡಾಯವಾಗಿದೆ.");
+        }
+
+        String normalizedNum = bus.getBusNumber().trim().toUpperCase();
+        if (busRepo.existsByBusNumberIgnoreCase(normalizedNum)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(normalizedNum + " ಬಸ್ ನಂಬರ್ ಈಗಾಗಲೇ ರಿಜಿಸ್ಟರ್ ಆಗಿದೆ! ಒಂದೇ ನಂಬರ್ ಎರಡು ಸಲ ಸೇರಿಸಲು ಬರುವುದಿಲ್ಲ.");
+        }
+
+        bus.setBusNumber(normalizedNum);
         if (bus.getDirection() == null) bus.setDirection("FORWARD");
         bus.setAutoMode(true);
-        return busRepo.save(bus);
+        Bus saved = busRepo.save(bus);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/update-stop/{id}")
-    public Bus updateStop(@PathVariable Long id, @RequestParam String stop) {
-        Bus bus = busRepo.findById(id).orElseThrow();
-        bus.setCurrentStop(stop);
-        return busRepo.save(bus);
+    public ResponseEntity<?> updateStop(@PathVariable Long id, @RequestParam String stop) {
+        return busRepo.findById(id)
+                .map(bus -> {
+                    bus.setCurrentStop(stop);
+                    return ResponseEntity.ok(busRepo.save(bus));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     // ಕಂಡಕ್ಟರ್ Auto-Pilot ON / OFF ಮಾಡಲು
     @PutMapping("/toggle-auto/{id}")
-    public Bus toggleAuto(@PathVariable Long id) {
-        Bus bus = busRepo.findById(id).orElseThrow();
-        bus.setAutoMode(!bus.isAutoMode());
-        return busRepo.save(bus);
+    public ResponseEntity<?> toggleAuto(@PathVariable Long id) {
+        return busRepo.findById(id)
+                .map(bus -> {
+                    bus.setAutoMode(!bus.isAutoMode());
+                    return ResponseEntity.ok(busRepo.save(bus));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/delete-bus/{id}")
-    public void deleteBus(@PathVariable Long id) {
+    public ResponseEntity<?> deleteBus(@PathVariable Long id) {
+        if (!busRepo.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
         busRepo.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 
     // ಪ್ರತಿ 15 ಸೆಕೆಂಡ್‌ಗೆ ತಾನಾಗಿಯೇ ಬಸ್ ಮುಂದಿನ ಊರಿಗೆ ಹೋಗುವ ಮತ್ತು ಮರಳಿ ಬರುವ ಎಂಜಿನ್
@@ -64,26 +88,21 @@ public class BusController {
 
                 if ("FORWARD".equals(dir)) {
                     if (idx < stops.size() - 1) {
-                        // ಮುಂದಿನ ಹಳ್ಳಿಗೆ ಹೋಗು
                         bus.setCurrentStop(stops.get(idx + 1));
                     } else {
-                        // ಕೊನೆಯ ಊರು (ಉದಾ: Dharwad) ತಲುಪಿದೆ -> ಈಗ ವಾಪಸ್ ತಿರುಗು (RETURN)
                         bus.setDirection("RETURN");
                         bus.setCurrentStop(stops.get(idx - 1));
                     }
                 } else {
                     if (idx > 0) {
-                        // ವಾಪಸ್ ಬರುವ ದಾರಿಯಲ್ಲಿ ಹಿಂದಿನ ಹಳ್ಳಿಗೆ ಬಾ
                         bus.setCurrentStop(stops.get(idx - 1));
                     } else {
-                        // ಮೊದಲ ಊರು (ಉದಾ: Pattihal KB) ತಲುಪಿದೆ -> ಮತ್ತೆ ಮುಂದೆ ಹೊರಡು (FORWARD)
                         bus.setDirection("FORWARD");
                         bus.setCurrentStop(stops.get(1));
                     }
                 }
                 busRepo.save(bus);
             } catch (ObjectOptimisticLockingFailureException e) {
-                // ಕಂಡಕ್ಟರ್ ಅದೇ ಕ್ಷಣದಲ್ಲಿ ಸ್ಟಾಪ್ ಬದಲಾಯಿಸಿದ್ದಾರೆ, ಆದ್ದರಿಂದ Auto-Pilot ಈ ಸೈಕಲ್ ಸ್ಕಿಪ್ ಮಾಡುತ್ತದೆ
                 System.out.println("Conflict avoided for Bus: " + bus.getBusNumber());
             }
         }

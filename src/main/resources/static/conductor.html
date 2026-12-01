@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart KSRTC - Conductor Full-Screen Control Center</title>
+    <title>Smart KSRTC Karnataka - Conductor Control Center</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -203,7 +203,7 @@
 <header class="top-navbar">
     <div class="brand">
         <h1>👮 KSRTC Conductor Control Center</h1>
-        <p>Set Route & Start Live Tracking • Auto-Pilot Round-Trip</p>
+        <p>All Karnataka Route Setup & Live Tracking • PIN: 1234</p>
     </div>
     <div class="nav-actions">
         <button type="button" id="lockPanelBtn" class="lock-btn hidden" onclick="lockConductorPanel()">🔒 Lock Panel</button>
@@ -225,7 +225,7 @@
     <section class="panel-card">
         <h3>➕ ಹೊಸ ಬಸ್ ಮತ್ತು ರೂಟ್ ಸೆಟ್ ಮಾಡು</h3>
         <label>ಬಸ್ ನಂಬರ್ (Bus Number):</label>
-        <input type="text" id="busNumber" placeholder="ಉದಾ: KA-22-F-1845">
+        <input type="text" id="busNumber" placeholder="ಉದಾ: KA-22-F-2045">
         
         <div class="route-select-row">
             <div>
@@ -258,13 +258,18 @@
     const AUTH_KEY = "ksrtc_conductor_unlocked";
 
     const corridors = [
+        ["Belagavi CBT", "Chennamma Circle", "Tilakwadi", "Machhe", "Ramateerth Nagar"],
+        ["Belagavi CBT", "Belagavi", "Sambra", "Sulebhavi", "Nesargi", "Sampgaon", "Bailhongal"],
         ["Bailhongal", "Anigol", "Nayanagar", "Kenganur", "Aravali", "Belavadi", "Pattihal KB", "Kodanpur", "Kulamanatti", "Kittur"],
-        ["Pattihal KB", "Budarakatti", "Tadakoda", "Garag", "Mummigatti Cross", "Dharwad"],
-        ["Belagavi", "Sambra", "Sulebhavi", "Nesargi", "Sampgaon", "Bailhongal"],
-        ["Bailhongal", "Murgod", "Yaragatti", "Saundatti"]
+        ["Pattihal KB", "Budarakatti", "Tadakoda", "Garag", "Mummigatti Cross", "Dharwad", "Hubballi"],
+        ["Belagavi", "Dharwad", "Hubballi", "Haveri", "Davanagere", "Chitradurga", "Tumakuru", "Bengaluru"],
+        ["Bengaluru", "Mandya", "Mysuru"],
+        ["Bengaluru", "Hassan", "Chikkamagaluru", "Udupi", "Mangaluru"],
+        ["Hubballi", "Gadag", "Koppal", "Hosapete", "Ballari"],
+        ["Vijayapura", "Bagalkote", "Kalaburagi", "Bidar", "Raichur"]
     ];
 
-    const allVillages = [...new Set(corridors.flat())];
+    const allVillages = [...new Set(corridors.flat())].sort((a, b) => a.localeCompare(b));
     let detectedStopsList = [];
     let panelTimer = null;
 
@@ -307,8 +312,8 @@
         let startSel = document.getElementById("startVillage");
         let endSel = document.getElementById("endVillage");
         allVillages.forEach(v => {
-            startSel.innerHTML += `<option value="${v}" ${v === 'Bailhongal' ? 'selected' : ''}>${v}</option>`;
-            endSel.innerHTML += `<option value="${v}" ${v === 'Kittur' ? 'selected' : ''}>${v}</option>`;
+            startSel.innerHTML += `<option value="${v}" ${v === 'Belagavi CBT' ? 'selected' : ''}>${v}</option>`;
+            endSel.innerHTML += `<option value="${v}" ${v === 'Ramateerth Nagar' ? 'selected' : ''}>${v}</option>`;
         });
         autoDetectStops();
     }
