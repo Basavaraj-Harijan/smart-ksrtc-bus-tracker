@@ -28,6 +28,8 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.3);
             z-index: 1000;
             flex-shrink: 0;
+            gap: 10px;
+            flex-wrap: wrap;
         }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand-icon {
@@ -39,7 +41,7 @@
         .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
         .brand p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
 
-        .nav-actions { display: flex; align-items: center; gap: 14px; }
+        .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .live-pill {
             background: rgba(16, 185, 129, 0.2);
             border: 1px solid #34d399;
@@ -59,6 +61,22 @@
             animation: blink 1.2s infinite;
         }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .gps-crowd-btn {
+            background: #0f766e;
+            color: #ffffff;
+            border: 1px solid #5eead4;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .gps-crowd-btn.active {
+            background: #16a34a;
+            border-color: #bbf7d0;
+        }
 
         .conductor-btn {
             background: #ffffff;
@@ -122,7 +140,6 @@
         }
         .search-input:focus { border-color: #1d4ed8; }
 
-        /* Autocomplete Dropdown for starting letters like 'b' */
         .suggestion-dropdown {
             position: absolute;
             top: 100%;
@@ -348,6 +365,7 @@
     </div>
     <div class="nav-actions">
         <div class="live-pill"><span class="pulse-dot"></span> Live Sync (5s)</div>
+        <button type="button" id="crowdGpsBtn" class="gps-crowd-btn" onclick="toggleCrowdGps()">📡 Crowd GPS: OFF</button>
         <a href="/conductor.html" class="conductor-btn">👮 Conductor Panel</a>
     </div>
 </header>
@@ -390,12 +408,12 @@
 
 <script>
     const villageCoords = {
-        // Belagavi City & CBT to Ramateerth Nagar
         "Belagavi CBT": [15.8548, 74.5069],
         "Belagavi": [15.8497, 74.4977],
         "Chennamma Circle": [15.8565, 74.5082],
         "KLE Hospital": [15.8705, 74.5095],
         "VTU / Machhe": [15.8150, 74.4920],
+        "Machhe": [15.8150, 74.4920],
         "Ramateerth Nagar": [15.8425, 74.5440],
         "Ramteerth Nagar": [15.8425, 74.5440],
         "Hindalga": [15.8620, 74.4680],
@@ -427,8 +445,6 @@
         "Gokak": [16.1667, 74.8167],
         "Athani": [16.7294, 75.0669],
         "Chikkodi": [16.4289, 74.5936],
-
-        // All Over Karnataka Major Cities & Towns
         "Bengaluru": [12.9716, 77.5946],
         "Mysuru": [12.2958, 76.6394],
         "Mangaluru": [12.9141, 74.8560],
@@ -459,6 +475,11 @@
     let minimizedBuses = {};
     let selectedBusId = null;
     let roadRouteCache = {};
+
+    let crowdGpsWatchId = null;
+    let crowdGpsEnabled = false;
+    let lastCrowdSyncedStop = null;
+    const ARRIVAL_RADIUS_KM = 1.5;
 
     const mainMap = L.map('fullScreenMap').setView([15.8497, 74.4977], 12);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
@@ -495,7 +516,6 @@
             return;
         }
 
-        // Start with typed letter first, then contains typed text
         const startsWithMatches = places.filter(p => p.toLowerCase().startsWith(val));
         const containsMatches = places.filter(p => !p.toLowerCase().startsWith(val) && p.toLowerCase().includes(val));
         const matches = [...startsWithMatches, ...containsMatches].slice(0, 12);
@@ -587,7 +607,6 @@
                 return true;
             }
 
-            // Also check raw routeStops order so Bailhongal <-> Belagavi works seamlessly
             const rawStops = (bus.routeStops || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
             const rFrom = rawStops.findIndex(s => s.includes(fromQ));
             const rTo = rawStops.findIndex(s => s.includes(toQ));
@@ -776,6 +795,104 @@
         });
 
         updateFullScreenMap(filtered);
+    }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = ((lat2 - lat1) * Math.PI) / 180;
+        const dLon = ((lon2 - lon1) * Math.PI) / 180;
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos((lat1 * Math.PI) / 180) *
+            Math.cos((lat2 * Math.PI) / 180) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function findNearestVillage(userLat, userLon, allowedStops) {
+        let nearest = null;
+        let minDist = Infinity;
+
+        allowedStops.forEach(stopName => {
+            const coords = villageCoords[stopName];
+            if (coords) {
+                const dist = getDistanceKm(userLat, userLon, coords[0], coords[1]);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearest = { name: stopName, distanceKm: dist };
+                }
+            }
+        });
+
+        return nearest;
+    }
+
+    function syncStopToBackend(nearestVillage) {
+        if (!nearestVillage || nearestVillage.distanceKm > ARRIVAL_RADIUS_KM) return;
+        if (nearestVillage.name === lastCrowdSyncedStop) return;
+
+        const targetBus = allBusesData.find(b => b.id === selectedBusId) || allBusesData[0];
+        if (!targetBus) return;
+
+        if (targetBus.currentStop === nearestVillage.name) {
+            lastCrowdSyncedStop = nearestVillage.name;
+            return;
+        }
+
+        const stopsArray = getOrderedStops(targetBus);
+        if (stopsArray.length > 0 && !stopsArray.includes(nearestVillage.name)) return;
+
+        fetch(`/update-stop/${targetBus.id}?stop=${encodeURIComponent(nearestVillage.name)}`, {
+            method: "PUT"
+        })
+        .then(res => {
+            if (res.ok) {
+                lastCrowdSyncedStop = nearestVillage.name;
+                loadBuses();
+            }
+        })
+        .catch(() => {});
+    }
+
+    function toggleCrowdGps() {
+        const btn = document.getElementById("crowdGpsBtn");
+
+        if (!navigator.geolocation) {
+            alert("ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ GPS ಬೆಂಬಲ ಇಲ್ಲ.");
+            return;
+        }
+
+        if (crowdGpsEnabled) {
+            navigator.geolocation.clearWatch(crowdGpsWatchId);
+            crowdGpsWatchId = null;
+            crowdGpsEnabled = false;
+            btn.classList.remove("active");
+            btn.textContent = "📡 Crowd GPS: OFF";
+            return;
+        }
+
+        crowdGpsEnabled = true;
+        btn.classList.add("active");
+        btn.textContent = "📡 Crowd GPS: ON";
+
+        crowdGpsWatchId = navigator.geolocation.watchPosition(
+            position => {
+                const { latitude, longitude } = position.coords;
+                const activeBus = allBusesData.find(b => b.id === selectedBusId) || allBusesData[0];
+                const candidateStops = activeBus ? getOrderedStops(activeBus) : Object.keys(villageCoords);
+                const nearest = findNearestVillage(latitude, longitude, candidateStops);
+                syncStopToBackend(nearest);
+            },
+            err => {
+                alert("GPS ಲೊಕೇಶನ್ ಪಡೆಯಲು ಆಗಲಿಲ್ಲ: " + err.message);
+                crowdGpsEnabled = false;
+                btn.classList.remove("active");
+                btn.textContent = "📡 Crowd GPS: OFF";
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+        );
     }
 
     function loadBuses() {
