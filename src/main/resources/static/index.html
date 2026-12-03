@@ -232,8 +232,41 @@
         }
 
         .bus-header-bar { cursor: pointer; user-select: none; }
-        .bus-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .bus-num { font-size: 17px; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 6px; }
+        .bus-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+
+        .bus-logo-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            border: 1.5px solid #dc2626;
+            color: #991b1b;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .bus-logo-chip:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+        .bus-logo-chip.revealed {
+            background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+            border-color: #1e3a8a;
+            color: #ffffff;
+        }
+        .bus-logo-emoji {
+            font-size: 18px;
+            line-height: 1;
+        }
+        .bus-logo-hint {
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
         .time-badge { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
         .route-title { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px; }
 
@@ -262,6 +295,38 @@
             white-space: nowrap;
         }
         .focus-map-btn:hover { background: #1d4ed8; }
+
+        .user-update-bar {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            align-items: center;
+        }
+        .user-stop-input {
+            flex: 1;
+            padding: 6px 8px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12px;
+            background: #ffffff;
+            color: #1e293b;
+            outline: none;
+        }
+        .user-stop-input:focus {
+            border-color: #0f766e;
+        }
+        .user-stop-btn {
+            background: #0f766e;
+            color: #ffffff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .user-stop-btn:hover { background: #115e59; }
 
         .timeline-wrapper { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
         .timeline-wrapper.minimized { display: none; }
@@ -327,22 +392,24 @@
             border-left: 4px solid #b91c1c;
         }
 
-        .bus-map-marker {
+        .bus-logo-pin {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
             background: linear-gradient(135deg, #b91c1c, #dc2626);
-            color: white;
-            font-weight: 700;
-            font-size: 12px;
-            padding: 6px 12px;
-            border-radius: 20px;
+            color: #ffffff;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             border: 3px solid #ffffff;
-            box-shadow: 0 4px 15px rgba(185, 28, 28, 0.85);
-            white-space: nowrap;
-            text-align: center;
+            box-shadow: 0 4px 15px rgba(185, 28, 28, 0.9);
+            cursor: pointer;
             animation: busGlow 1.5s infinite;
         }
         @keyframes busGlow {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.07); }
+            50% { transform: scale(1.09); }
         }
 
         @media (max-width: 850px) {
@@ -360,7 +427,7 @@
         <div class="brand-icon">🚌</div>
         <div>
             <h1>Smart KSRTC Karnataka Live</h1>
-            <p>All Karnataka Coverage • Belagavi CBT – Ramateerth Nagar – Bailhongal – Hubballi – Bengaluru</p>
+            <p>Tap Bus Logo (🚌) to reveal Bus Number • All Karnataka Routes</p>
         </div>
     </div>
     <div class="nav-actions">
@@ -386,13 +453,13 @@
                 </div>
             </div>
             <div class="clear-row">
-                <span>Type starting letter (e.g. "b") for places</span>
+                <span>Click 🚌 logo on card or map to see Bus Number</span>
                 <button type="button" class="clear-btn" onclick="clearSearch()">✕ Reset Filter</button>
             </div>
         </div>
         <div class="stats-bar">
             <span id="activeBusCount">Matching Buses: 0</span>
-            <span>All Karnataka Routes</span>
+            <span>Tap 🚌 for Bus Number</span>
         </div>
         <div class="bus-list-scroll" id="busList"></div>
     </aside>
@@ -400,8 +467,8 @@
     <main class="map-pane">
         <div id="fullScreenMap"></div>
         <div class="map-overlay-card">
-            <b>🗺️ Karnataka Live Road Map</b><br>
-            ನಿಜವಾದ ರಸ್ತೆ ಮಾರ್ಗ ಮತ್ತು ಬಸ್‌ನ ಲೈವ್ ಪಿನ್ ಇಲ್ಲಿದೆ.
+            <b>🗺️ Tap 🚌 Bus Logo on Map</b><br>
+            ಮ್ಯಾಪ್‌ನಲ್ಲಿರುವ ಬಸ್ ಲೋಗೋ (🚌) ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿದರೆ ಬಸ್ ನಂಬರ್ ಕಾಣಿಸುತ್ತದೆ.
         </div>
     </main>
 </div>
@@ -473,6 +540,8 @@
 
     let allBusesData = [];
     let minimizedBuses = {};
+    let revealedBusNumbers = {};
+    let draftStopInputs = {}; // 5s refresh ಆದರೂ ಟೈಪ್ ಮಾಡಿದ ಹೆಸರು ಅಳಿಯದಂತೆ ಕಾಪಾಡಲು
     let selectedBusId = null;
     let roadRouteCache = {};
 
@@ -488,6 +557,16 @@
     }).addTo(mainMap);
 
     let mapLayerGroup = L.layerGroup().addTo(mainMap);
+
+    function toggleBusNumberReveal(id, event) {
+        if (event) event.stopPropagation();
+        revealedBusNumbers[id] = !revealedBusNumbers[id];
+        filterAndRender();
+    }
+
+    function saveDraftStop(id, val) {
+        draftStopInputs[id] = val;
+    }
 
     function getAllKnownPlaces() {
         const fromBuses = [];
@@ -579,6 +658,42 @@
             mainMap.flyTo(coords, 14, { duration: 1.0 });
         }
         filterAndRender();
+    }
+
+    function userUpdateBusStop(id, event) {
+        if (event) event.stopPropagation();
+        const inputEl = document.getElementById("userStopInput-" + id);
+        if (!inputEl) return;
+
+        const typedStop = inputEl.value.trim();
+        if (!typedStop) {
+            return alert("⚠️ ಹಳ್ಳಿಯ ಹೆಸರು ಟೈಪ್ ಮಾಡು!");
+        }
+
+        const busObj = allBusesData.find(b => b.id === id);
+        let finalStopName = typedStop;
+
+        if (busObj && busObj.routeStops) {
+            const stopsList = busObj.routeStops.split(",").map(s => s.trim()).filter(Boolean);
+            const matched = stopsList.find(s => s.toLowerCase() === typedStop.toLowerCase())
+                || stopsList.find(s => s.toLowerCase().includes(typedStop.toLowerCase()));
+            if (matched) {
+                finalStopName = matched;
+            }
+        }
+
+        fetch(`/update-stop/${id}?stop=${encodeURIComponent(finalStopName)}`, {
+            method: "PUT"
+        })
+        .then(res => {
+            if (res.ok) {
+                delete draftStopInputs[id];
+                loadBuses();
+            } else {
+                alert("⚠️ ಸ್ಟಾಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.");
+            }
+        })
+        .catch(() => alert("⚠️ ಸರ್ವರ್ ಕನೆಕ್ಷನ್ ಎರರ್!"));
     }
 
     function getOrderedStops(bus) {
@@ -700,14 +815,19 @@
                 let dirText = bus.direction === "RETURN" ? "⬅️ Return" : "➡️ Going";
                 let busIcon = L.divIcon({
                     className: '',
-                    html: `<div class="bus-map-marker">🚌 ${bus.busNumber}<br><small>Now at: ${bus.currentStop}</small></div>`,
-                    iconSize: [150, 44],
-                    iconAnchor: [75, 22]
+                    html: `<div class="bus-logo-pin" title="Click for Bus Number">🚌</div>`,
+                    iconSize: [44, 44],
+                    iconAnchor: [22, 22]
                 });
 
                 let marker = L.marker(currentCoords, { icon: busIcon })
                     .addTo(mapLayerGroup)
-                    .bindPopup(`<b>🚌 ${bus.busNumber}</b><br>Route: ${bus.routeName}<br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b> (${dirText})<br>Updated: ${bus.lastUpdated || 'Live'}`);
+                    .bindPopup(`<b>🚌 Bus No: ${bus.busNumber}</b><br>Route: ${bus.routeName}<br>ಈಗ ಇರುವ ಜಾಗ: <b>${bus.currentStop}</b> (${dirText})<br>Updated: ${bus.lastUpdated || 'Live'}`);
+
+                marker.on('click', () => {
+                    revealedBusNumbers[bus.id] = true;
+                    filterAndRender();
+                });
 
                 if (bus.id === selectedBusId) {
                     marker.openPopup();
@@ -721,6 +841,10 @@
     }
 
     function filterAndRender() {
+        const activeEl = document.activeElement;
+        const activeId = activeEl ? activeEl.id : null;
+        const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+
         const fromVal = document.getElementById("fromInput").value;
         const toVal = document.getElementById("toInput").value;
         const filtered = allBusesData.filter(b => matchesFromTo(b, fromVal, toVal));
@@ -749,6 +873,13 @@
             let currentIndex = stopsArray.indexOf(b.currentStop);
             let isMin = minimizedBuses[b.id] === true;
             let isSelected = b.id === selectedBusId;
+            let isRevealed = revealedBusNumbers[b.id] === true;
+            let inputValue = draftStopInputs[b.id] !== undefined ? draftStopInputs[b.id] : (b.currentStop || "");
+            let safeInputValue = inputValue.replace(/"/g, "&quot;");
+
+            let busBadgeHtml = isRevealed
+                ? `<span class="bus-logo-chip revealed" onclick="toggleBusNumberReveal(${b.id}, event)" title="Click to hide Bus Number"><span class="bus-logo-emoji">🚌</span> ${b.busNumber}</span>`
+                : `<span class="bus-logo-chip" onclick="toggleBusNumberReveal(${b.id}, event)" title="Click to show Bus Number"><span class="bus-logo-emoji">🚌</span> <span class="bus-logo-hint">Tap for Bus No.</span></span>`;
 
             let timelineHTML = `<div class="timeline">`;
             stopsArray.forEach((stopName, index) => {
@@ -779,7 +910,10 @@
                 <div class="bus-card ${isSelected ? 'selected-bus' : ''}">
                     <div class="bus-header-bar" onclick="toggleRoute(${b.id})">
                         <div class="bus-top">
-                            <span class="bus-num">🚌 ${b.busNumber} <span id="toggle-icon-${b.id}" style="font-size:12px;">${isMin ? '▶' : '▼'}</span></span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                ${busBadgeHtml}
+                                <span id="toggle-icon-${b.id}" style="font-size:12px; color:#475569;">${isMin ? '▶' : '▼'}</span>
+                            </div>
                             <span class="time-badge">🕒 ${b.lastUpdated || 'Live'}</span>
                         </div>
                         <div class="route-title">📍 ${b.routeName}</div>
@@ -787,12 +921,26 @@
                             <span>${dirBadge} • ಬಸ್ ಈಗ ಎಲ್ಲಿದೆ: ${b.currentStop}</span>
                             <button type="button" class="focus-map-btn" onclick="focusBusOnMap(${b.id}, '${b.currentStop}', event)">🎯 Map View</button>
                         </div>
+                        <div class="user-update-bar" onclick="event.stopPropagation()">
+                            <input type="text" id="userStopInput-${b.id}" class="user-stop-input" placeholder="ಹೊಸ ಹಳ್ಳಿ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ" value="${safeInputValue}" oninput="saveDraftStop(${b.id}, this.value)" onkeydown="if(event.key==='Enter'){userUpdateBusStop(${b.id}, event);}">
+                            <button type="button" class="user-stop-btn" onclick="userUpdateBusStop(${b.id}, event)">📍 Update Stop</button>
+                        </div>
                     </div>
                     <div id="route-wrapper-${b.id}" class="timeline-wrapper ${isMin ? 'minimized' : ''}">
                         ${timelineHTML}
                     </div>
                 </div>`;
         });
+
+        if (activeId) {
+            const restored = document.getElementById(activeId);
+            if (restored) {
+                restored.focus();
+                if (selStart !== null && typeof restored.setSelectionRange === "function") {
+                    restored.setSelectionRange(selStart, selStart);
+                }
+            }
+        }
 
         updateFullScreenMap(filtered);
     }
